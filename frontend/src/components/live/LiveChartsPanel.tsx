@@ -2,9 +2,10 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import axios from 'axios';
 import { io } from 'socket.io-client';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
-import { ChevronDown, Activity, Droplets, Thermometer, Waves, Zap } from 'lucide-react';
+import { ChevronDown, Activity, Droplets, Thermometer, Waves, Zap, Layers, BarChart2 } from 'lucide-react';
 import { useTheme } from '../ThemeProvider';
 import { BACKEND_URL } from '@/utils/apiUrl';
+import DeviceSensorsSection from './DeviceSensorsSection';
 
 interface LiveChartsPanelProps {
   topologyId: string;
@@ -217,6 +218,7 @@ export default function LiveChartsPanel({ topologyId, selectedNode }: LiveCharts
   const [isOpen, setIsOpen] = useState(false);
   const [hoveredMetric, setHoveredMetric] = useState<MetricKey | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const [viewMode, setViewMode] = useState<'devices' | 'charts'>('devices');
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -357,10 +359,10 @@ export default function LiveChartsPanel({ topologyId, selectedNode }: LiveCharts
         {/* Title and Real-time Status Inline Row */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 20 }}>
           <span style={{
-            fontSize: 13, fontWeight: 700, letterSpacing: '-0.2px',
+            fontSize: 13, fontWeight: 750, letterSpacing: '-0.2px',
             color: tk.text,
           }}>
-            Live Node Metrics
+            Topology Telemetry
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{
@@ -379,121 +381,185 @@ export default function LiveChartsPanel({ topologyId, selectedNode }: LiveCharts
           </div>
         </div>
 
-        {/* Dropdown Selector (Modern Premium Enterprise Select) */}
-        <div style={{ position: 'relative' }} ref={dropdownRef}>
+        {/* View Switcher: All Devices vs Single Tank Charts */}
+        <div style={{
+          display: 'flex',
+          background: dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.05)',
+          borderRadius: 10,
+          padding: 2,
+          gap: 2,
+        }}>
           <button
-            onClick={() => setIsOpen(v => !v)}
+            onClick={() => setViewMode('devices')}
             style={{
-              width: '100%',
-              height: 38,
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '0 14px', borderRadius: 14, cursor: 'pointer',
-              background: tk.cardBg,
-              border: `1px solid ${isOpen ? '#4A90D9' : tk.border}`,
-              boxShadow: isOpen ? `0 0 0 3px ${dark ? 'rgba(74,144,217,0.15)' : 'rgba(74,144,217,0.08)'}` : 'none',
-              transition: 'all 200ms cubic-bezier(0.16, 1, 0.3, 1)',
-              outline: 'none',
-              fontFamily: 'inherit',
-            }}
-            onMouseEnter={e => {
-              if (!isOpen) e.currentTarget.style.borderColor = dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)';
-            }}
-            onMouseLeave={e => {
-              if (!isOpen) e.currentTarget.style.borderColor = tk.border;
+              flex: 1, padding: '5px 0', fontSize: 10.5, fontWeight: 750,
+              borderRadius: 8, border: 'none', cursor: 'pointer',
+              background: viewMode === 'devices' ? (dark ? '#2a2b34' : '#ffffff') : 'transparent',
+              color: viewMode === 'devices' ? (dark ? '#00ffff' : '#0284c7') : (dark ? '#9ca3af' : '#6b7280'),
+              boxShadow: viewMode === 'devices' ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
+              transition: 'all 0.15s ease',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{
-                width: 5, height: 5, borderRadius: '50%',
-                background: '#22c55e',
-                boxShadow: '0 0 4px rgba(34,197,94,0.4)',
-                display: 'inline-block',
-              }} />
-              <span style={{ fontSize: 12, fontWeight: 600, color: tk.text }}>
-                {selectedTank?.nodeName ?? 'Select a Tank'}
-              </span>
-            </div>
-            <ChevronDown
-              size={14} strokeWidth={2.5} color={tk.textSec}
-              style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 200ms ease' }}
-            />
+            <Layers size={12} />
+            <span>All Devices & Sensors</span>
           </button>
-
-          {isOpen && (
-            <div style={{
-              position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0,
-              background: dark ? 'rgba(30, 31, 37, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-              backdropFilter: 'blur(16px)',
-              border: `1px solid ${tk.border}`,
-              borderRadius: 16, overflow: 'hidden', zIndex: 100,
-              boxShadow: tk.dropdownShadow,
-              padding: '6px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-              animation: 'lcp-dropdown-fade 180ms cubic-bezier(0.16, 1, 0.3, 1)',
-            }}>
-              {tanks.length === 0 ? (
-                <div style={{ padding: '8px 10px', fontSize: 11.5, color: tk.textMuted }}>No tanks found</div>
-              ) : tanks.map((tank) => {
-                const active = selectedTankId === tank.id.toString();
-                return (
-                  <div
-                    key={tank.id}
-                    onClick={() => { setSelectedTankId(tank.id.toString()); setIsOpen(false); setData([]); }}
-                    style={{
-                      padding: '9px 12px', fontSize: 12, fontWeight: active ? 600 : 500,
-                      borderRadius: 10,
-                      cursor: 'pointer',
-                      color: active ? '#4A90D9' : tk.text,
-                      background: active
-                        ? (dark ? 'rgba(74, 144, 217, 0.12)' : 'rgba(74, 144, 217, 0.06)')
-                        : 'transparent',
-                      transition: 'all 150ms ease',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                    onMouseEnter={e => {
-                      if (!active) e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)';
-                    }}
-                    onMouseLeave={e => {
-                      if (!active) e.currentTarget.style.background = 'transparent';
-                    }}
-                  >
-                    <span>{tank.nodeName}</span>
-                    {active && (
-                      <span style={{
-                        width: 4, height: 4, borderRadius: '50%',
-                        background: '#4A90D9',
-                        boxShadow: '0 0 4px #4A90D9',
-                      }} />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <button
+            onClick={() => setViewMode('charts')}
+            style={{
+              flex: 1, padding: '5px 0', fontSize: 10.5, fontWeight: 750,
+              borderRadius: 8, border: 'none', cursor: 'pointer',
+              background: viewMode === 'charts' ? (dark ? '#2a2b34' : '#ffffff') : 'transparent',
+              color: viewMode === 'charts' ? (dark ? '#00ffff' : '#0284c7') : (dark ? '#9ca3af' : '#6b7280'),
+              boxShadow: viewMode === 'charts' ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
+              transition: 'all 0.15s ease',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+            }}
+          >
+            <BarChart2 size={12} />
+            <span>Time Charts</span>
+          </button>
         </div>
-        <span style={{
-          fontSize: 9, fontWeight: 600, color: dark ? '#ffffff' : '#1a1b1e',
-          opacity: 0.9, letterSpacing: '-0.1px',
-          display: 'block', marginTop: 2, paddingLeft: 2
-        }}>
-          Tip: Click a tank node to select
-        </span>
+
+        {viewMode === 'charts' && (
+          <>
+            {/* Dropdown Selector (Modern Premium Enterprise Select) */}
+            <div style={{ position: 'relative' }} ref={dropdownRef}>
+              <button
+                onClick={() => setIsOpen(v => !v)}
+                style={{
+                  width: '100%',
+                  height: 38,
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '0 14px', borderRadius: 14, cursor: 'pointer',
+                  background: tk.cardBg,
+                  border: `1px solid ${isOpen ? '#4A90D9' : tk.border}`,
+                  boxShadow: isOpen ? `0 0 0 3px ${dark ? 'rgba(74,144,217,0.15)' : 'rgba(74,144,217,0.08)'}` : 'none',
+                  transition: 'all 200ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  outline: 'none',
+                  fontFamily: 'inherit',
+                }}
+                onMouseEnter={e => {
+                  if (!isOpen) e.currentTarget.style.borderColor = dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)';
+                }}
+                onMouseLeave={e => {
+                  if (!isOpen) e.currentTarget.style.borderColor = tk.border;
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{
+                    width: 5, height: 5, borderRadius: '50%',
+                    background: '#22c55e',
+                    boxShadow: '0 0 4px rgba(34,197,94,0.4)',
+                    display: 'inline-block',
+                  }} />
+                  <span style={{ fontSize: 12, fontWeight: 600, color: tk.text }}>
+                    {selectedTank?.nodeName ?? 'Select a Tank'}
+                  </span>
+                </div>
+                <ChevronDown
+                  size={14} strokeWidth={2.5} color={tk.textSec}
+                  style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 200ms ease' }}
+                />
+              </button>
+
+              {isOpen && (
+                <div style={{
+                  position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0,
+                  background: dark ? 'rgba(30, 31, 37, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                  backdropFilter: 'blur(16px)',
+                  border: `1px solid ${tk.border}`,
+                  borderRadius: 16, overflow: 'hidden', zIndex: 100,
+                  boxShadow: tk.dropdownShadow,
+                  padding: '6px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 2,
+                  animation: 'lcp-dropdown-fade 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+                }}>
+                  {tanks.length === 0 ? (
+                    <div style={{ padding: '8px 10px', fontSize: 11.5, color: tk.textMuted }}>No tanks found</div>
+                  ) : tanks.map((tank) => {
+                    const active = selectedTankId === tank.id.toString();
+                    return (
+                      <div
+                        key={tank.id}
+                        onClick={() => { setSelectedTankId(tank.id.toString()); setIsOpen(false); setData([]); }}
+                        style={{
+                          padding: '9px 12px', fontSize: 12, fontWeight: active ? 600 : 500,
+                          borderRadius: 10,
+                          cursor: 'pointer',
+                          color: active ? '#4A90D9' : tk.text,
+                          background: active
+                            ? (dark ? 'rgba(74, 144, 217, 0.12)' : 'rgba(74, 144, 217, 0.06)')
+                            : 'transparent',
+                          transition: 'all 150ms ease',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                        onMouseEnter={e => {
+                          if (!active) e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)';
+                        }}
+                        onMouseLeave={e => {
+                          if (!active) e.currentTarget.style.background = 'transparent';
+                        }}
+                      >
+                        <span>{tank.nodeName}</span>
+                        {active && (
+                          <span style={{
+                            width: 4, height: 4, borderRadius: '50%',
+                            background: '#4A90D9',
+                            boxShadow: '0 0 4px #4A90D9',
+                          }} />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <span style={{
+              fontSize: 9, fontWeight: 600, color: dark ? '#ffffff' : '#1a1b1e',
+              opacity: 0.9, letterSpacing: '-0.1px',
+              display: 'block', marginTop: 2, paddingLeft: 2
+            }}>
+              Tip: Click a tank node to select
+            </span>
+          </>
+        )}
       </div>
 
-      {/* ═══ CHARTS GRID (Unified card widgets) ═══ */}
-      <div 
-        style={{
-          flex: 1, minHeight: 0, overflow: 'hidden',
-          display: 'flex', flexDirection: 'column',
-          padding: '10px 10px',
-          gap: 8,
-        }}
-      >
-        {CHARTS_CONFIG.map((cfg) => {
+      {/* ═══ BODY: ALL DEVICES & SENSORS vs CHARTS GRID ═══ */}
+      {viewMode === 'devices' ? (
+        <div 
+          style={{
+            flex: 1, minHeight: 0, overflow: 'hidden',
+            display: 'flex', flexDirection: 'column',
+            padding: '10px 10px',
+          }}
+        >
+          <DeviceSensorsSection
+            topologyId={topologyId}
+            dark={dark}
+            layout="panel"
+            selectedNodeId={selectedTankId}
+            onSelectNode={(id) => {
+              setSelectedTankId(String(id));
+              setViewMode('charts');
+            }}
+          />
+        </div>
+      ) : (
+        <div 
+          style={{
+            flex: 1, minHeight: 0, overflow: 'hidden',
+            display: 'flex', flexDirection: 'column',
+            padding: '10px 10px',
+            gap: 8,
+          }}
+        >
+          {CHARTS_CONFIG.map((cfg) => {
           const Icon = cfg.icon;
           const lastVal = data.length > 0 ? data[data.length - 1][cfg.key] : null;
           const display = lastVal !== null
@@ -647,6 +713,7 @@ export default function LiveChartsPanel({ topologyId, selectedNode }: LiveCharts
           );
         })}
       </div>
+      )}
 
       {/* Styles */}
       <style>{`

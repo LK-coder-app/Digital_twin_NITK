@@ -19,7 +19,7 @@ import {
   Activity, LayoutDashboard, BarChart2,
   Moon, Sun, Droplets,
   Server, Users, Gauge,
-  Zap, Sliders,
+  Zap, Sliders, Layers,
 } from 'lucide-react';
 import axios from 'axios';
 import { getBackendUrl } from '../../utils/apiUrl';
@@ -38,6 +38,8 @@ import { HydroAiChatDrawer } from '../hydro/HydroAiChatDrawer';
 import AirQualityTelemetryPanel from '../air-quality/AirQualityTelemetryPanel';
 import AirQualityAnalyticsStrip from '../air-quality/AirQualityAnalyticsStrip';
 import AirQualityHealthPanel from '../air-quality/AirQualityHealthPanel';
+import DeviceSensorsSection from '../live/DeviceSensorsSection';
+import DeviceSensorsModal from '../live/DeviceSensorsModal';
 
 /* ════════════════════════════════════════════════════════════════
    SIDEBAR
@@ -196,6 +198,7 @@ const TopBar = memo(function TopBar() {
   // Alerts State
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [isAlertsModalOpen, setIsAlertsModalOpen] = useState<boolean>(false);
+  const [isDeviceSensorsModalOpen, setIsDeviceSensorsModalOpen] = useState<boolean>(false);
 
   const unreadCount = useMemo(() => alerts.filter(a => !a.isRead).length, [alerts]);
 
@@ -406,6 +409,25 @@ const TopBar = memo(function TopBar() {
           {/* Topology pill — hide on user management */}
           {!isUserManagement && (
             <>
+              {/* Individual Device Sensors Matrix Trigger */}
+              <button
+                onClick={() => setIsDeviceSensorsModalOpen(true)}
+                title="View individual sensors and live telemetry for each device"
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 7,
+                  padding: '9px 15px', borderRadius: 12, cursor: 'pointer',
+                  border: `1px solid ${dark ? 'rgba(0,255,255,0.3)' : 'rgba(2,132,199,0.3)'}`,
+                  background: dark ? 'rgba(0,255,255,0.08)' : 'rgba(2,132,199,0.08)',
+                  color: dark ? '#00ffff' : '#0284c7',
+                  fontSize: 12.5, fontWeight: 750,
+                  transition: 'all 0.15s ease',
+                  boxShadow: dark ? '0 0 10px rgba(0,255,255,0.08)' : '0 1px 3px rgba(0,0,0,0.04)',
+                }}
+              >
+                <Layers size={15} color={dark ? '#00ffff' : '#0284c7'} />
+                <span>Device Sensors</span>
+              </button>
+
               <div style={{ position: 'relative' }}>
                 <div
                   id="topology-selector"
@@ -600,6 +622,15 @@ const TopBar = memo(function TopBar() {
         onDismissAlert={handleDeleteAlert}
         onMarkAllRead={handleMarkAllRead}
       />
+
+      {/* Device Sensors Matrix Modal */}
+      <DeviceSensorsModal
+        isOpen={isDeviceSensorsModalOpen}
+        onClose={() => setIsDeviceSensorsModalOpen(false)}
+        topologyId={globalTopologyId}
+        topologyName={currentTopology?.name}
+        dark={dark}
+      />
     </>
   );
 });
@@ -654,6 +685,7 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
   const { globalTopologyId } = useGlobalTopology();
 
   const [nodes, setNodes] = useState<any[]>([]);
+  const [stripMode, setStripMode] = useState<'individual' | 'overview'>('individual');
 
   useEffect(() => {
     if (!globalTopologyId) return;
@@ -800,13 +832,60 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
       id="analytics-strip"
       style={{
         height: 230, flexShrink: 0,
-        display: 'flex', gap: 10, padding: 10,
+        display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 14px',
         background: dark ? '#1c1d22' : '#f8fafc',
         border: `1px solid ${dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'}`,
         borderRadius: 18, overflow: 'hidden',
+        boxShadow: dark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.05)',
       }}
     >
-      {/* ── Col 1: Water Quality ── */}
+      {/* Strip Sub-header with Mode Switcher */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Layers size={14} color="#00ffff" />
+          <span style={{ fontSize: 12, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
+            {stripMode === 'individual' ? 'All Devices & Tanks Sensor Telemetry' : 'System Overview & Water Balance'}
+          </span>
+          <span style={{ fontSize: 9.5, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: 'rgba(0,255,255,0.1)', color: '#00ffff' }}>
+            {stripMode === 'individual' ? 'SEPARATE DEVICE CHANNELS' : 'AGGREGATED METRICS'}
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', background: dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.06)', borderRadius: 8, padding: 2, gap: 2 }}>
+          <button
+            onClick={() => setStripMode('individual')}
+            style={{
+              padding: '4px 10px', fontSize: 10, fontWeight: 750, borderRadius: 6, border: 'none', cursor: 'pointer',
+              background: stripMode === 'individual' ? (dark ? '#2a2b34' : '#ffffff') : 'transparent',
+              color: stripMode === 'individual' ? (dark ? '#00ffff' : '#0284c7') : (dark ? '#9ca3af' : '#6b7280'),
+              boxShadow: stripMode === 'individual' ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            🎛️ Individual Tanks (5 Devices)
+          </button>
+          <button
+            onClick={() => setStripMode('overview')}
+            style={{
+              padding: '4px 10px', fontSize: 10, fontWeight: 750, borderRadius: 6, border: 'none', cursor: 'pointer',
+              background: stripMode === 'overview' ? (dark ? '#2a2b34' : '#ffffff') : 'transparent',
+              color: stripMode === 'overview' ? (dark ? '#00ffff' : '#0284c7') : (dark ? '#9ca3af' : '#6b7280'),
+              boxShadow: stripMode === 'overview' ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            📊 System Overview
+          </button>
+        </div>
+      </div>
+
+      {stripMode === 'individual' ? (
+        <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+          <DeviceSensorsSection topologyId={globalTopologyId} dark={dark} layout="strip" />
+        </div>
+      ) : (
+        <div style={{ display: 'flex', gap: 10, flex: 1, minHeight: 0 }}>
+          {/* ── Col 1: Water Quality ── */}
       <div style={{ ...colCardStyle, padding: '16px 20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexShrink: 0 }}>
           <div style={{
@@ -961,6 +1040,8 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
           Platform Engine Online
         </p>
       </div>
+        </div>
+      )}
     </div>
   );
 });
