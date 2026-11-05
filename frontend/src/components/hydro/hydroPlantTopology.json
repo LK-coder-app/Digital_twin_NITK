@@ -1,0 +1,722 @@
+{
+  "P_L1_T1_02": {
+    "glb_name": "Indoor Table  Plant.001",
+    "glb_x": -43.7,
+    "glb_y": -9.88,
+    "glb_z": -9.72
+  },
+  "P_L1_T1_03": {
+    "glb_name": "Indoor Table  Plant.002",
+    "glb_x": -43.7,
+    "glb_y": -9.88,
+    "glb_z": -5.83
+  },
+  "P_L1_T1_04": {
+    "glb_name": "Indoor Table  Plant.003",
+    "glb_x": -43.7,
+    "glb_y": -9.88,
+    "glb_z": -1.91
+  },
+  "P_L1_T1_05": {
+    "glb_name": "Indoor Table  Plant.004",
+    "glb_x": -43.7,
+    "glb_y": -9.88,
+    "glb_z": 2.17
+  },
+  "P_L1_T1_06": {
+    "glb_name": "Indoor Table  Plant.005",
+    "glb_x": -43.7,
+    "glb_y": -9.88,
+    "glb_z": 6.08
+  },
+  "P_L1_T1_07": {
+    "glb_name": "Indoor Table  Plant.006",
+    "glb_x": -43.7,
+    "glb_y": -9.88,
+    "glb_z": 9.96
+  },
+  "P_L1_T1_08": {
+    "glb_name": "Indoor Table  Plant.007",
+    "glb_x": -43.7,
+    "glb_y": -9.88,
+    "glb_z": 13.95
+  },
+  "P_L1_T2_01": {
+    "glb_name": "Indoor Table  Plant.008",
+    "glb_x": -37.95,
+    "glb_y": -9.88,
+    "glb_z": -13.41
+  },
+  "P_L1_T2_02": {
+    "glb_name": "Indoor Table  Plant.009",
+    "glb_x": -37.95,
+    "glb_y": -9.88,
+    "glb_z": -9.72
+  },
+  "P_L1_T2_03": {
+    "glb_name": "Indoor Table  Plant.010",
+    "glb_x": -37.95,
+    "glb_y": -9.88,
+    "glb_z": -5.83
+  },
+  "P_L1_T2_04": {
+    "glb_name": "Indoor Table  Plant.011",
+    "glb_x": -37.95,
+    "glb_y": -9.88,
+    "glb_z": -1.91
+  },
+  "P_L1_T2_05": {
+    "glb_name": "Indoor Table  Plant.012",
+    "glb_x": -37.95,
+    "glb_y": -9.88,
+    "glb_z": 2.17
+  },
+  "P_L1_T2_06": {
+    "glb_name": "Indoor Table  Plant.013",
+    "glb_x": -37.95,
+    "glb_y": -9.88,
+    "glb_z": 6.08
+  },
+  "P_L1_T2_07": {
+    "glb_name": "Indoor Table  Plant.014",
+    "glb_x": -37.95,
+    "glb_y": -9.88,
+    "glb_z": 9.96
+  },
+  "P_L1_T2_08": {
+    "glb_name": "Indoor Table  Plant.015",
+    "glb_x": -37.95,
+    "glb_y": -9.88,
+    "glb_z": 13.95
+  },
+  "P_L1_T3_01": {
+    "glb_name": "Indoor Table  Plant.016",
+    "glb_x": -30.28,
+    "glb_y": -9.88,
+    "glb_z": -13.41
+  },
+  "P_L1_T3_02": {
+    "glb_name": "Indoor Table  Plant.017",
+    "glb_x": -30.28,
+    "glb_y": -9.88,
+    "glb_z": -9.72
+  },
+  "P_L1_T3_03": {
+    "glb_name": "Indoor Table  Plant.018",
+    "glb_x": -30.28,
+    "glb_y": -9.88,
+    "glb_z": -5.83
+  },
+  "P_L1_T3_04": {
+    "glb_name": "Indoor Table  Plant.019",
+    "glb_x": -30.28,
+    "glb_y": -9.88,
+    "glb_z": -1.91
+  },
+  "P_L1_T3_05": {
+    "glb_name": "Indoor Table  Plant.020",
+    "glb_x": -30.28,
+    "glb_y": -9.88,
+    "glb_z": 2.17
+  },
+  "P_L1_T3_06": {
+    "glb_name": "Indoor Table  Plant.021",
+    "glb_x": -30.28,
+    "glb_y": -9.88,
+    "glb_z": 6.08
+  },
+  "P_L1_T3_07": {
+    "glb_name": "Indoor Table  Plant.022",
+    "glb_x": -30.28,
+    "glb_y": -9.88,
+    "glb_z": 9.96
+  },
+  "P_L1_T3_08": {
+    "glb_name": "Indoor Table  Plant.023",
+    "glb_x": -30.28,
+    "glb_y": -9.88,
+    "glb_z": 13.95
+  },
+  "P_L1_T4_01": {
+    "glb_name": "Indoor Table  Plant.024",
+    "glb_x": -22.35,
+    "glb_y": -9.88,
+    "glb_z": -13.41
+  },
+  "P_L1_T1_01": {
+    "glb_name": "Indoor Table  Plant.025",
+    "glb_x": -43.7,
+    "glb_y": -9.88,
+    "glb_z": -13.41
+  },
+  "P_L1_T4_02": {
+    "glb_name": "Indoor Table  Plant.026",
+    "glb_x": -22.35,
+    "glb_y": -9.88,
+    "glb_z": -9.72
+  },
+  "P_L1_T4_03": {
+    "glb_name": "Indoor Table  Plant.027",
+    "glb_x": -22.35,
+    "glb_y": -9.88,
+    "glb_z": -5.83
+  },
+  "P_L1_T4_04": {
+    "glb_name": "Indoor Table  Plant.028",
+    "glb_x": -22.35,
+    "glb_y": -9.88,
+    "glb_z": -1.91
+  },
+  "P_L1_T4_05": {
+    "glb_name": "Indoor Table  Plant.029",
+    "glb_x": -22.35,
+    "glb_y": -9.88,
+    "glb_z": 2.17
+  },
+  "P_L1_T4_06": {
+    "glb_name": "Indoor Table  Plant.030",
+    "glb_x": -22.35,
+    "glb_y": -9.88,
+    "glb_z": 6.08
+  },
+  "P_L1_T4_07": {
+    "glb_name": "Indoor Table  Plant.031",
+    "glb_x": -22.35,
+    "glb_y": -9.88,
+    "glb_z": 9.96
+  },
+  "P_L1_T4_08": {
+    "glb_name": "Indoor Table  Plant.032",
+    "glb_x": -22.35,
+    "glb_y": -9.88,
+    "glb_z": 13.95
+  },
+  "P_L1_T5_01": {
+    "glb_name": "Indoor Table  Plant.033",
+    "glb_x": -16.68,
+    "glb_y": -9.88,
+    "glb_z": -13.41
+  },
+  "P_L1_T5_02": {
+    "glb_name": "Indoor Table  Plant.034",
+    "glb_x": -16.68,
+    "glb_y": -9.88,
+    "glb_z": -9.72
+  },
+  "P_L1_T5_03": {
+    "glb_name": "Indoor Table  Plant.035",
+    "glb_x": -16.68,
+    "glb_y": -9.88,
+    "glb_z": -5.83
+  },
+  "P_L1_T5_04": {
+    "glb_name": "Indoor Table  Plant.036",
+    "glb_x": -16.68,
+    "glb_y": -9.88,
+    "glb_z": -1.91
+  },
+  "P_L1_T5_05": {
+    "glb_name": "Indoor Table  Plant.037",
+    "glb_x": -16.68,
+    "glb_y": -9.88,
+    "glb_z": 2.17
+  },
+  "P_L1_T5_06": {
+    "glb_name": "Indoor Table  Plant.038",
+    "glb_x": -16.68,
+    "glb_y": -9.88,
+    "glb_z": 6.08
+  },
+  "P_L1_T5_07": {
+    "glb_name": "Indoor Table  Plant.039",
+    "glb_x": -16.68,
+    "glb_y": -9.88,
+    "glb_z": 9.96
+  },
+  "P_L1_T5_08": {
+    "glb_name": "Indoor Table  Plant.040",
+    "glb_x": -16.68,
+    "glb_y": -9.88,
+    "glb_z": 13.95
+  },
+  "P_L2_T1_01": {
+    "glb_name": "Indoor Table  Plant.041",
+    "glb_x": -43.7,
+    "glb_y": 0.13,
+    "glb_z": -13.41
+  },
+  "P_L2_T1_02": {
+    "glb_name": "Indoor Table  Plant.042",
+    "glb_x": -43.7,
+    "glb_y": 0.13,
+    "glb_z": -9.72
+  },
+  "P_L2_T1_03": {
+    "glb_name": "Indoor Table  Plant.043",
+    "glb_x": -43.7,
+    "glb_y": 0.13,
+    "glb_z": -5.83
+  },
+  "P_L2_T1_04": {
+    "glb_name": "Indoor Table  Plant.044",
+    "glb_x": -43.7,
+    "glb_y": 0.13,
+    "glb_z": -1.91
+  },
+  "P_L2_T1_05": {
+    "glb_name": "Indoor Table  Plant.045",
+    "glb_x": -43.7,
+    "glb_y": 0.13,
+    "glb_z": 2.17
+  },
+  "P_L2_T1_06": {
+    "glb_name": "Indoor Table  Plant.046",
+    "glb_x": -43.7,
+    "glb_y": 0.13,
+    "glb_z": 6.08
+  },
+  "P_L2_T1_07": {
+    "glb_name": "Indoor Table  Plant.047",
+    "glb_x": -43.7,
+    "glb_y": 0.13,
+    "glb_z": 9.96
+  },
+  "P_L2_T1_08": {
+    "glb_name": "Indoor Table  Plant.048",
+    "glb_x": -43.7,
+    "glb_y": 0.13,
+    "glb_z": 13.95
+  },
+  "P_L2_T2_01": {
+    "glb_name": "Indoor Table  Plant.049",
+    "glb_x": -37.95,
+    "glb_y": 0.13,
+    "glb_z": -13.41
+  },
+  "P_L2_T2_02": {
+    "glb_name": "Indoor Table  Plant.050",
+    "glb_x": -37.95,
+    "glb_y": 0.13,
+    "glb_z": -9.72
+  },
+  "P_L2_T2_03": {
+    "glb_name": "Indoor Table  Plant.051",
+    "glb_x": -37.95,
+    "glb_y": 0.13,
+    "glb_z": -5.83
+  },
+  "P_L2_T2_04": {
+    "glb_name": "Indoor Table  Plant.052",
+    "glb_x": -37.95,
+    "glb_y": 0.13,
+    "glb_z": -1.91
+  },
+  "P_L2_T2_05": {
+    "glb_name": "Indoor Table  Plant.053",
+    "glb_x": -37.95,
+    "glb_y": 0.13,
+    "glb_z": 2.17
+  },
+  "P_L2_T2_06": {
+    "glb_name": "Indoor Table  Plant.054",
+    "glb_x": -37.95,
+    "glb_y": 0.13,
+    "glb_z": 6.08
+  },
+  "P_L2_T2_07": {
+    "glb_name": "Indoor Table  Plant.055",
+    "glb_x": -37.95,
+    "glb_y": 0.13,
+    "glb_z": 9.96
+  },
+  "P_L2_T2_08": {
+    "glb_name": "Indoor Table  Plant.056",
+    "glb_x": -37.95,
+    "glb_y": 0.13,
+    "glb_z": 13.95
+  },
+  "P_L2_T3_01": {
+    "glb_name": "Indoor Table  Plant.057",
+    "glb_x": -30.28,
+    "glb_y": 0.13,
+    "glb_z": -13.41
+  },
+  "P_L2_T3_02": {
+    "glb_name": "Indoor Table  Plant.058",
+    "glb_x": -30.28,
+    "glb_y": 0.13,
+    "glb_z": -9.72
+  },
+  "P_L2_T3_03": {
+    "glb_name": "Indoor Table  Plant.059",
+    "glb_x": -30.28,
+    "glb_y": 0.13,
+    "glb_z": -5.83
+  },
+  "P_L2_T3_04": {
+    "glb_name": "Indoor Table  Plant.060",
+    "glb_x": -30.28,
+    "glb_y": 0.13,
+    "glb_z": -1.91
+  },
+  "P_L2_T3_05": {
+    "glb_name": "Indoor Table  Plant.061",
+    "glb_x": -30.28,
+    "glb_y": 0.13,
+    "glb_z": 2.17
+  },
+  "P_L2_T3_06": {
+    "glb_name": "Indoor Table  Plant.062",
+    "glb_x": -30.28,
+    "glb_y": 0.13,
+    "glb_z": 6.08
+  },
+  "P_L2_T3_07": {
+    "glb_name": "Indoor Table  Plant.063",
+    "glb_x": -30.28,
+    "glb_y": 0.13,
+    "glb_z": 9.96
+  },
+  "P_L2_T3_08": {
+    "glb_name": "Indoor Table  Plant.064",
+    "glb_x": -30.28,
+    "glb_y": 0.13,
+    "glb_z": 13.95
+  },
+  "P_L2_T4_01": {
+    "glb_name": "Indoor Table  Plant.065",
+    "glb_x": -22.35,
+    "glb_y": 0.13,
+    "glb_z": -13.41
+  },
+  "P_L2_T4_02": {
+    "glb_name": "Indoor Table  Plant.066",
+    "glb_x": -22.35,
+    "glb_y": 0.13,
+    "glb_z": -9.72
+  },
+  "P_L2_T4_03": {
+    "glb_name": "Indoor Table  Plant.067",
+    "glb_x": -22.35,
+    "glb_y": 0.13,
+    "glb_z": -5.83
+  },
+  "P_L2_T4_04": {
+    "glb_name": "Indoor Table  Plant.068",
+    "glb_x": -22.35,
+    "glb_y": 0.13,
+    "glb_z": -1.91
+  },
+  "P_L2_T4_05": {
+    "glb_name": "Indoor Table  Plant.069",
+    "glb_x": -22.35,
+    "glb_y": 0.13,
+    "glb_z": 2.17
+  },
+  "P_L2_T4_06": {
+    "glb_name": "Indoor Table  Plant.070",
+    "glb_x": -22.35,
+    "glb_y": 0.13,
+    "glb_z": 6.08
+  },
+  "P_L2_T4_07": {
+    "glb_name": "Indoor Table  Plant.071",
+    "glb_x": -22.35,
+    "glb_y": 0.13,
+    "glb_z": 9.96
+  },
+  "P_L2_T4_08": {
+    "glb_name": "Indoor Table  Plant.072",
+    "glb_x": -22.35,
+    "glb_y": 0.13,
+    "glb_z": 13.95
+  },
+  "P_L2_T5_01": {
+    "glb_name": "Indoor Table  Plant.073",
+    "glb_x": -16.68,
+    "glb_y": 0.13,
+    "glb_z": -13.41
+  },
+  "P_L2_T5_02": {
+    "glb_name": "Indoor Table  Plant.074",
+    "glb_x": -16.68,
+    "glb_y": 0.13,
+    "glb_z": -9.72
+  },
+  "P_L2_T5_03": {
+    "glb_name": "Indoor Table  Plant.075",
+    "glb_x": -16.68,
+    "glb_y": 0.13,
+    "glb_z": -5.83
+  },
+  "P_L2_T5_04": {
+    "glb_name": "Indoor Table  Plant.076",
+    "glb_x": -16.68,
+    "glb_y": 0.13,
+    "glb_z": -1.91
+  },
+  "P_L2_T5_05": {
+    "glb_name": "Indoor Table  Plant.077",
+    "glb_x": -16.68,
+    "glb_y": 0.13,
+    "glb_z": 2.17
+  },
+  "P_L2_T5_06": {
+    "glb_name": "Indoor Table  Plant.078",
+    "glb_x": -16.68,
+    "glb_y": 0.13,
+    "glb_z": 6.08
+  },
+  "P_L2_T5_07": {
+    "glb_name": "Indoor Table  Plant.079",
+    "glb_x": -16.68,
+    "glb_y": 0.13,
+    "glb_z": 9.96
+  },
+  "P_L2_T5_08": {
+    "glb_name": "Indoor Table  Plant.080",
+    "glb_x": -16.68,
+    "glb_y": 0.13,
+    "glb_z": 13.95
+  },
+  "P_L3_T1_01": {
+    "glb_name": "Indoor Table  Plant.081",
+    "glb_x": -43.7,
+    "glb_y": 9.96,
+    "glb_z": -13.41
+  },
+  "P_L3_T1_02": {
+    "glb_name": "Indoor Table  Plant.082",
+    "glb_x": -43.7,
+    "glb_y": 9.96,
+    "glb_z": -9.72
+  },
+  "P_L3_T1_03": {
+    "glb_name": "Indoor Table  Plant.083",
+    "glb_x": -43.7,
+    "glb_y": 9.96,
+    "glb_z": -5.83
+  },
+  "P_L3_T1_04": {
+    "glb_name": "Indoor Table  Plant.084",
+    "glb_x": -43.7,
+    "glb_y": 9.96,
+    "glb_z": -1.91
+  },
+  "P_L3_T1_05": {
+    "glb_name": "Indoor Table  Plant.085",
+    "glb_x": -43.7,
+    "glb_y": 9.96,
+    "glb_z": 2.17
+  },
+  "P_L3_T1_06": {
+    "glb_name": "Indoor Table  Plant.086",
+    "glb_x": -43.7,
+    "glb_y": 9.96,
+    "glb_z": 6.08
+  },
+  "P_L3_T1_07": {
+    "glb_name": "Indoor Table  Plant.087",
+    "glb_x": -43.7,
+    "glb_y": 9.96,
+    "glb_z": 9.96
+  },
+  "P_L3_T1_08": {
+    "glb_name": "Indoor Table  Plant.088",
+    "glb_x": -43.7,
+    "glb_y": 9.96,
+    "glb_z": 13.95
+  },
+  "P_L3_T2_01": {
+    "glb_name": "Indoor Table  Plant.089",
+    "glb_x": -37.95,
+    "glb_y": 9.96,
+    "glb_z": -13.41
+  },
+  "P_L3_T2_02": {
+    "glb_name": "Indoor Table  Plant.090",
+    "glb_x": -37.95,
+    "glb_y": 9.96,
+    "glb_z": -9.72
+  },
+  "P_L3_T2_03": {
+    "glb_name": "Indoor Table  Plant.091",
+    "glb_x": -37.95,
+    "glb_y": 9.96,
+    "glb_z": -5.83
+  },
+  "P_L3_T2_04": {
+    "glb_name": "Indoor Table  Plant.092",
+    "glb_x": -37.95,
+    "glb_y": 9.96,
+    "glb_z": -1.91
+  },
+  "P_L3_T2_05": {
+    "glb_name": "Indoor Table  Plant.093",
+    "glb_x": -37.95,
+    "glb_y": 9.96,
+    "glb_z": 2.17
+  },
+  "P_L3_T2_06": {
+    "glb_name": "Indoor Table  Plant.094",
+    "glb_x": -37.95,
+    "glb_y": 9.96,
+    "glb_z": 6.08
+  },
+  "P_L3_T2_07": {
+    "glb_name": "Indoor Table  Plant.095",
+    "glb_x": -37.95,
+    "glb_y": 9.96,
+    "glb_z": 9.96
+  },
+  "P_L3_T2_08": {
+    "glb_name": "Indoor Table  Plant.096",
+    "glb_x": -37.95,
+    "glb_y": 9.96,
+    "glb_z": 13.95
+  },
+  "P_L3_T3_01": {
+    "glb_name": "Indoor Table  Plant.097",
+    "glb_x": -30.28,
+    "glb_y": 9.96,
+    "glb_z": -13.41
+  },
+  "P_L3_T3_02": {
+    "glb_name": "Indoor Table  Plant.098",
+    "glb_x": -30.28,
+    "glb_y": 9.96,
+    "glb_z": -9.72
+  },
+  "P_L3_T3_03": {
+    "glb_name": "Indoor Table  Plant.099",
+    "glb_x": -30.28,
+    "glb_y": 9.96,
+    "glb_z": -5.83
+  },
+  "P_L3_T3_04": {
+    "glb_name": "Indoor Table  Plant.100",
+    "glb_x": -30.28,
+    "glb_y": 9.96,
+    "glb_z": -1.91
+  },
+  "P_L3_T3_05": {
+    "glb_name": "Indoor Table  Plant.101",
+    "glb_x": -30.28,
+    "glb_y": 9.96,
+    "glb_z": 2.17
+  },
+  "P_L3_T3_06": {
+    "glb_name": "Indoor Table  Plant.102",
+    "glb_x": -30.28,
+    "glb_y": 9.96,
+    "glb_z": 6.08
+  },
+  "P_L3_T3_07": {
+    "glb_name": "Indoor Table  Plant.103",
+    "glb_x": -30.28,
+    "glb_y": 9.96,
+    "glb_z": 9.96
+  },
+  "P_L3_T3_08": {
+    "glb_name": "Indoor Table  Plant.104",
+    "glb_x": -30.28,
+    "glb_y": 9.96,
+    "glb_z": 13.95
+  },
+  "P_L3_T4_01": {
+    "glb_name": "Indoor Table  Plant.105",
+    "glb_x": -22.35,
+    "glb_y": 9.96,
+    "glb_z": -13.41
+  },
+  "P_L3_T4_02": {
+    "glb_name": "Indoor Table  Plant.106",
+    "glb_x": -22.35,
+    "glb_y": 9.96,
+    "glb_z": -9.72
+  },
+  "P_L3_T4_03": {
+    "glb_name": "Indoor Table  Plant.107",
+    "glb_x": -22.35,
+    "glb_y": 9.96,
+    "glb_z": -5.83
+  },
+  "P_L3_T4_04": {
+    "glb_name": "Indoor Table  Plant.108",
+    "glb_x": -22.35,
+    "glb_y": 9.96,
+    "glb_z": -1.91
+  },
+  "P_L3_T4_05": {
+    "glb_name": "Indoor Table  Plant.109",
+    "glb_x": -22.35,
+    "glb_y": 9.96,
+    "glb_z": 2.17
+  },
+  "P_L3_T4_06": {
+    "glb_name": "Indoor Table  Plant.110",
+    "glb_x": -22.35,
+    "glb_y": 9.96,
+    "glb_z": 6.08
+  },
+  "P_L3_T4_07": {
+    "glb_name": "Indoor Table  Plant.111",
+    "glb_x": -22.35,
+    "glb_y": 9.96,
+    "glb_z": 9.96
+  },
+  "P_L3_T4_08": {
+    "glb_name": "Indoor Table  Plant.112",
+    "glb_x": -22.35,
+    "glb_y": 9.96,
+    "glb_z": 13.95
+  },
+  "P_L3_T5_01": {
+    "glb_name": "Indoor Table  Plant.113",
+    "glb_x": -16.68,
+    "glb_y": 9.96,
+    "glb_z": -13.41
+  },
+  "P_L3_T5_02": {
+    "glb_name": "Indoor Table  Plant.114",
+    "glb_x": -16.68,
+    "glb_y": 9.96,
+    "glb_z": -9.72
+  },
+  "P_L3_T5_03": {
+    "glb_name": "Indoor Table  Plant.115",
+    "glb_x": -16.68,
+    "glb_y": 9.96,
+    "glb_z": -5.83
+  },
+  "P_L3_T5_04": {
+    "glb_name": "Indoor Table  Plant.116",
+    "glb_x": -16.68,
+    "glb_y": 9.96,
+    "glb_z": -1.91
+  },
+  "P_L3_T5_05": {
+    "glb_name": "Indoor Table  Plant.117",
+    "glb_x": -16.68,
+    "glb_y": 9.96,
+    "glb_z": 2.17
+  },
+  "P_L3_T5_06": {
+    "glb_name": "Indoor Table  Plant.118",
+    "glb_x": -16.68,
+    "glb_y": 9.96,
+    "glb_z": 6.08
+  },
+  "P_L3_T5_07": {
+    "glb_name": "Indoor Table  Plant.119",
+    "glb_x": -16.68,
+    "glb_y": 9.96,
+    "glb_z": 9.96
+  },
+  "P_L3_T5_08": {
+    "glb_name": "Indoor Table  Plant.120",
+    "glb_x": -16.68,
+    "glb_y": 9.96,
+    "glb_z": 13.95
+  }
+}

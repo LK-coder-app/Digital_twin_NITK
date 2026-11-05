@@ -1,0 +1,11 @@
+# YOLOv8 Hydroponics Precision Edge CV Dataset Configuration
+path: ./dataset
+train: images/train
+val: images/val
+
+names:
+  0: pipe
+  1: empty_hole
+  2: healthy_plant
+  3: chlorosis_leaf
+  4: necrosis_leaf

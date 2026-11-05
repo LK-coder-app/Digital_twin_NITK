@@ -1,0 +1,7 @@
+{
+  "scripts": {
+    "dev": "concurrently \"cd frontend && npm run dev\" \"cd backend && npm run dev\" \"cd python-generator && python main.py\"",
+    "dev:hydro": "concurrently \"cd frontend && npm run dev\" \"cd backend && npm run dev\" \"cd hydro-generator && python main.py\"",
+    "start:all": "docker-compose -f docker-compose.grafana.yml up -d && npm --prefix backend run dev & npm --prefix frontend run dev"
+  }
+}

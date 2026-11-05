@@ -1,0 +1,29 @@
+# YOLOv8 Hydroponics Multi-Crop Precision Phenotyping Configuration
+# Crop-specific models for Coriander, Lettuce, Basil, Spinach, and Tomato
+path: /home/cse-dept/Desktop/Dt-dev/Digital_twin_dev/ml_models/hydroponics_yolov8/dataset_multicrop
+train: images/train
+val: images/val
+
+names:
+  0: pipe
+  1: empty_pot
+  2: algae_bloom
+  3: lettuce_healthy
+  4: lettuce_chlorosis
+  5: lettuce_tipburn_necrosis
+  6: spinach_healthy
+  7: spinach_chlorosis
+  8: spinach_necrosis
+  9: tomato_healthy
+  10: tomato_chlorosis
+  11: tomato_blossom_rot
+  12: tomato_fruit
+  13: coriander_healthy
+  14: coriander_chlorosis
+  15: coriander_necrosis
+  16: basil_healthy
+  17: basil_chlorosis
+  18: basil_chilling_necrosis
+  19: powdery_mildew
+  20: downy_mildew
+  21: bacterial_spot

@@ -1,0 +1,683 @@
+{
+  "camera_id": "cam_L1_B",
+  "last_calibrated": "2026-11-03 16:22:53",
+  "total_slots": 26,
+  "slots": {
+    "SLOT_01": {
+      "slot_id": "SLOT_01",
+      "slot_number": 1,
+      "pipe_number": 1,
+      "pipe_slot_index": 1,
+      "center": [
+        39,
+        277
+      ],
+      "box": [
+        0,
+        266,
+        67,
+        289
+      ],
+      "major": 65,
+      "minor": 19,
+      "angle": 86.05046844482422,
+      "default_plant_id": "P_L1_T1_01",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_02": {
+      "slot_id": "SLOT_02",
+      "slot_number": 2,
+      "pipe_number": 1,
+      "pipe_slot_index": 2,
+      "center": [
+        8,
+        362
+      ],
+      "box": [
+        0,
+        346,
+        50,
+        379
+      ],
+      "major": 81,
+      "minor": 32,
+      "angle": 84.79730987548828,
+      "default_plant_id": "P_L1_T1_02",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_03": {
+      "slot_id": "SLOT_03",
+      "slot_number": 3,
+      "pipe_number": 1,
+      "pipe_slot_index": 3,
+      "center": [
+        15,
+        544
+      ],
+      "box": [
+        0,
+        519,
+        65,
+        571
+      ],
+      "major": 120,
+      "minor": 54,
+      "angle": 95.32872009277344,
+      "default_plant_id": "P_L1_T1_03",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_04": {
+      "slot_id": "SLOT_04",
+      "slot_number": 4,
+      "pipe_number": 1,
+      "pipe_slot_index": 4,
+      "center": [
+        193,
+        246
+      ],
+      "box": [
+        166,
+        239,
+        215,
+        255
+      ],
+      "major": 47,
+      "minor": 13,
+      "angle": 86.6631851196289,
+      "default_plant_id": "P_L1_T1_04",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_05": {
+      "slot_id": "SLOT_05",
+      "slot_number": 5,
+      "pipe_number": 1,
+      "pipe_slot_index": 5,
+      "center": [
+        200,
+        308
+      ],
+      "box": [
+        145,
+        294,
+        241,
+        325
+      ],
+      "major": 94,
+      "minor": 27,
+      "angle": 91.15486145019531,
+      "default_plant_id": "P_L1_T1_05",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_06": {
+      "slot_id": "SLOT_06",
+      "slot_number": 6,
+      "pipe_number": 1,
+      "pipe_slot_index": 6,
+      "center": [
+        319,
+        222
+      ],
+      "box": [
+        296,
+        216,
+        337,
+        230
+      ],
+      "major": 38,
+      "minor": 11,
+      "angle": 89.0757064819336,
+      "default_plant_id": "P_L1_T1_06",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_07": {
+      "slot_id": "SLOT_07",
+      "slot_number": 7,
+      "pipe_number": 2,
+      "pipe_slot_index": 1,
+      "center": [
+        242,
+        422
+      ],
+      "box": [
+        183,
+        394,
+        291,
+        447
+      ],
+      "major": 111,
+      "minor": 45,
+      "angle": 90.21009826660156,
+      "default_plant_id": "P_L1_T2_01",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_08": {
+      "slot_id": "SLOT_08",
+      "slot_number": 8,
+      "pipe_number": 2,
+      "pipe_slot_index": 2,
+      "center": [
+        314,
+        666
+      ],
+      "box": [
+        233,
+        625,
+        382,
+        706
+      ],
+      "major": 152,
+      "minor": 77,
+      "angle": 78.64987182617188,
+      "default_plant_id": "P_L1_T2_02",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_09": {
+      "slot_id": "SLOT_09",
+      "slot_number": 9,
+      "pipe_number": 2,
+      "pipe_slot_index": 3,
+      "center": [
+        413,
+        202
+      ],
+      "box": [
+        398,
+        202,
+        430,
+        210
+      ],
+      "major": 32,
+      "minor": 11,
+      "angle": 98.21989440917969,
+      "default_plant_id": "P_L1_T2_03",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_10": {
+      "slot_id": "SLOT_10",
+      "slot_number": 10,
+      "pipe_number": 2,
+      "pipe_slot_index": 4,
+      "center": [
+        465,
+        241
+      ],
+      "box": [
+        439,
+        226,
+        487,
+        256
+      ],
+      "major": 47,
+      "minor": 26,
+      "angle": 85.10494995117188,
+      "default_plant_id": "P_L1_T2_04",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_11": {
+      "slot_id": "SLOT_11",
+      "slot_number": 11,
+      "pipe_number": 2,
+      "pipe_slot_index": 5,
+      "center": [
+        363,
+        268
+      ],
+      "box": [
+        306,
+        252,
+        405,
+        286
+      ],
+      "major": 108,
+      "minor": 27,
+      "angle": 83.07070922851562,
+      "default_plant_id": "P_L1_T2_05",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_12": {
+      "slot_id": "SLOT_12",
+      "slot_number": 12,
+      "pipe_number": 2,
+      "pipe_slot_index": 6,
+      "center": [
+        427,
+        356
+      ],
+      "box": [
+        382,
+        343,
+        460,
+        371
+      ],
+      "major": 87,
+      "minor": 24,
+      "angle": 92.3716049194336,
+      "default_plant_id": "P_L1_T2_06",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_13": {
+      "slot_id": "SLOT_13",
+      "slot_number": 13,
+      "pipe_number": 3,
+      "pipe_slot_index": 1,
+      "center": [
+        557,
+        222
+      ],
+      "box": [
+        529,
+        213,
+        585,
+        232
+      ],
+      "major": 47,
+      "minor": 15,
+      "angle": 87.86372375488281,
+      "default_plant_id": "P_L1_T3_01",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_14": {
+      "slot_id": "SLOT_14",
+      "slot_number": 14,
+      "pipe_number": 3,
+      "pipe_slot_index": 2,
+      "center": [
+        542,
+        303
+      ],
+      "box": [
+        502,
+        288,
+        576,
+        323
+      ],
+      "major": 67,
+      "minor": 34,
+      "angle": 106.07699584960938,
+      "default_plant_id": "P_L1_T3_02",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_15": {
+      "slot_id": "SLOT_15",
+      "slot_number": 15,
+      "pipe_number": 3,
+      "pipe_slot_index": 3,
+      "center": [
+        507,
+        591
+      ],
+      "box": [
+        484,
+        488,
+        593,
+        518
+      ],
+      "major": 235,
+      "minor": 140,
+      "angle": 37.28828811645508,
+      "default_plant_id": "P_L1_T3_03",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_16": {
+      "slot_id": "SLOT_16",
+      "slot_number": 16,
+      "pipe_number": 3,
+      "pipe_slot_index": 4,
+      "center": [
+        635,
+        271
+      ],
+      "box": [
+        605,
+        255,
+        666,
+        283
+      ],
+      "major": 63,
+      "minor": 20,
+      "angle": 102.64583587646484,
+      "default_plant_id": "P_L1_T3_04",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_17": {
+      "slot_id": "SLOT_17",
+      "slot_number": 17,
+      "pipe_number": 3,
+      "pipe_slot_index": 5,
+      "center": [
+        689,
+        416
+      ],
+      "box": [
+        639,
+        401,
+        727,
+        434
+      ],
+      "major": 85,
+      "minor": 29,
+      "angle": 91.53582763671875,
+      "default_plant_id": "P_L1_T3_05",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_18": {
+      "slot_id": "SLOT_18",
+      "slot_number": 18,
+      "pipe_number": 3,
+      "pipe_slot_index": 6,
+      "center": [
+        720,
+        244
+      ],
+      "box": [
+        689,
+        234,
+        750,
+        255
+      ],
+      "major": 51,
+      "minor": 17,
+      "angle": 87.78897094726562,
+      "default_plant_id": "P_L1_T3_06",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_19": {
+      "slot_id": "SLOT_19",
+      "slot_number": 19,
+      "pipe_number": 4,
+      "pipe_slot_index": 1,
+      "center": [
+        785,
+        354
+      ],
+      "box": [
+        741,
+        342,
+        816,
+        369
+      ],
+      "major": 74,
+      "minor": 23,
+      "angle": 93.8314208984375,
+      "default_plant_id": "P_L1_T4_01",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_20": {
+      "slot_id": "SLOT_20",
+      "slot_number": 20,
+      "pipe_number": 4,
+      "pipe_slot_index": 2,
+      "center": [
+        906,
+        274
+      ],
+      "box": [
+        877,
+        267,
+        931,
+        283
+      ],
+      "major": 53,
+      "minor": 12,
+      "angle": 93.60551452636719,
+      "default_plant_id": "P_L1_T4_02",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_21": {
+      "slot_id": "SLOT_21",
+      "slot_number": 21,
+      "pipe_number": 4,
+      "pipe_slot_index": 3,
+      "center": [
+        853,
+        309
+      ],
+      "box": [
+        818,
+        300,
+        882,
+        320
+      ],
+      "major": 62,
+      "minor": 16,
+      "angle": 93.652099609375,
+      "default_plant_id": "P_L1_T4_03",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_22": {
+      "slot_id": "SLOT_22",
+      "slot_number": 22,
+      "pipe_number": 4,
+      "pipe_slot_index": 4,
+      "center": [
+        959,
+        621
+      ],
+      "box": [
+        888,
+        583,
+        1025,
+        664
+      ],
+      "major": 137,
+      "minor": 68,
+      "angle": 105.89838409423828,
+      "default_plant_id": "P_L1_T4_04",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_23": {
+      "slot_id": "SLOT_23",
+      "slot_number": 23,
+      "pipe_number": 4,
+      "pipe_slot_index": 5,
+      "center": [
+        1035,
+        486
+      ],
+      "box": [
+        978,
+        463,
+        1087,
+        513
+      ],
+      "major": 111,
+      "minor": 40,
+      "angle": 101.97114562988281,
+      "default_plant_id": "P_L1_T4_05",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_24": {
+      "slot_id": "SLOT_24",
+      "slot_number": 24,
+      "pipe_number": 4,
+      "pipe_slot_index": 6,
+      "center": [
+        1137,
+        302
+      ],
+      "box": [
+        1103,
+        294,
+        1169,
+        314
+      ],
+      "major": 67,
+      "minor": 14,
+      "angle": 97.00276947021484,
+      "default_plant_id": "P_L1_T4_06",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_25": {
+      "slot_id": "SLOT_25",
+      "slot_number": 25,
+      "pipe_number": 4,
+      "pipe_slot_index": 1,
+      "center": [
+        1116,
+        345
+      ],
+      "box": [
+        1076,
+        335,
+        1152,
+        360
+      ],
+      "major": 78,
+      "minor": 18,
+      "angle": 99.45986938476562,
+      "default_plant_id": "P_L1_T4_01",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    },
+    "SLOT_26": {
+      "slot_id": "SLOT_26",
+      "slot_number": 26,
+      "pipe_number": 4,
+      "pipe_slot_index": 2,
+      "center": [
+        1082,
+        406
+      ],
+      "box": [
+        1035,
+        391,
+        1124,
+        426
+      ],
+      "major": 91,
+      "minor": 25,
+      "angle": 100.6747055053711,
+      "default_plant_id": "P_L1_T4_02",
+      "active_plant_id": null,
+      "status": "empty",
+      "confidence": 0.98,
+      "veg_index": 0.0,
+      "last_signal": null,
+      "last_updated": "2026-11-03 16:22:53"
+    }
+  }
+}

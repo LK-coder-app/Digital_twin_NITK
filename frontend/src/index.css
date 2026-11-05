@@ -1,0 +1,379 @@
+/* ════════════════════════════════════════════════════════════════════
+   AQUATWIN — DESIGN SYSTEM  v3
+   Palette provided by user:
+     #17181c  →  sidebar / dark surfaces
+     #f3f3f3  →  page background
+     #ffffff  →  card (light)
+     #e9eeea  →  card (slightly darker)
+   ════════════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@import "tailwindcss";
+
+/* ── LIGHT TOKENS ───────────────────────────────────────────────── */
+:root {
+  /* ── Core palette (exact user values) ── */
+  --dt-dark:          #17181c;   /* sidebar, topbar logo bg, dark surfaces   */
+  --dt-bg:            #f3f4f6;   /* page background — cooler neutral L0      */
+  --dt-card:          #ffffff;   /* primary card / panel L1                  */
+  --dt-card-alt:      #f8fafc;   /* secondary card (slightly tinted) L2      */
+
+  /* ── Derived surfaces ── */
+  --dt-sidebar:       var(--dt-dark);
+  --dt-sidebar-border:rgba(255,255,255,0.07);
+  --dt-topbar:        #ffffff;
+  --dt-topbar-border: rgba(0,0,0,0.06);
+
+  /* ── Typography ── */
+  --dt-text:          #1a1b1e;   /* maximum contrast for light bg */
+  --dt-text-2:        #4b5563;   /* secondary labels (improved readability) */
+  --dt-text-3:        #6b7280;   /* muted / placeholder (improved contrast) */
+
+  /* ── Accent — Cyan/Teal (optimized for light bg readability) ── */
+  --dt-accent:        #0891b2;
+  --dt-accent-dim:    rgba(8,145,178,0.08);
+  --dt-accent-dark:   #0e7490;
+
+  /* ── Status ── */
+  --dt-green:         #22c55e;
+  --dt-amber:         #f59e0b;
+  --dt-red:           #ef4444;
+
+  --dt-shadow-sm:     0 2px 6px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --dt-shadow-md:     0 6px 20px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+  --dt-shadow-lg:     0 12px 38px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+
+  /* ── Node cards ── */
+  --dt-node:          #ffffff;
+  --dt-node-border:   rgba(0,0,0,0.07);
+  --dt-node-shadow:   var(--dt-shadow-md);
+
+  /* ── Radius ── */
+  --r-xs:  6px;
+  --r-sm:  10px;
+  --r-md:  14px;
+  --r-lg:  20px;
+  --r-xl:  24px;
+
+  /* ── Font ── */
+  --font: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* ── Legacy aliases (keep existing Tailwind classes working) ── */
+  --color-primary:       var(--dt-accent);
+  --color-secondary:     var(--dt-text-2);
+  --color-success:       var(--dt-green);
+  --color-warning:       var(--dt-amber);
+  --color-danger:        var(--dt-red);
+  --color-background:    var(--dt-bg);
+  --color-surface:       var(--dt-card);
+  --color-surface-light: var(--dt-card-alt);
+  --color-border:        rgba(0,0,0,0.07);
+  --color-text:          var(--dt-text);
+  --color-text-muted:    var(--dt-text-2);
+  --shadow-soft:         var(--dt-shadow-md);
+  --shadow-float:        var(--dt-shadow-lg);
+  --radius-base:         var(--r-md);
+  --radius-card:         var(--r-lg);
+  --radius-button:       var(--r-sm);
+  --font-inter:          var(--font);
+  --dt-viewer-bg:        #f8fafc;
+}
+
+/* ── DARK MODE ─────────────────────────────────────────────────── */
+.dark {
+  --dt-bg:            #111215;
+  --dt-card:          #1c1d22;
+  --dt-card-alt:      #22232a;
+  --dt-sidebar:       #0e0f12;
+  --dt-sidebar-border:rgba(255,255,255,0.05);
+  --dt-topbar:        #1c1d22;
+  --dt-topbar-border: rgba(255,255,255,0.06);
+  --dt-text:          #f0f0f2;
+  --dt-text-2:        #6b7280;
+  --dt-text-3:        #374151;
+  --dt-accent:        #00ffff;
+  --dt-accent-dim:    rgba(0,255,255,0.15);
+  --dt-accent-dark:   #00ffff;
+  --dt-node:          #1c1d22;
+  --dt-node-border:   rgba(255,255,255,0.07);
+  --dt-shadow-sm:     0 1px 3px rgba(0,0,0,0.25);
+  --dt-shadow-md:     0 4px 16px rgba(0,0,0,0.30);
+  --dt-shadow-lg:     0 8px 32px rgba(0,0,0,0.40);
+  --color-background: var(--dt-bg);
+  --color-surface:    var(--dt-card);
+  --color-border:     rgba(255,255,255,0.06);
+  --color-text:       var(--dt-text);
+  --color-text-muted: var(--dt-text-2);
+  --dt-viewer-bg:     #1c1d22;
+}
+
+/* ── GLOBAL RESET ──────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root      { height: 100%; width: 100%; overflow: hidden; }
+
+body {
+  font-family:              var(--font);
+  font-size:                14px;
+  line-height:              1.55;
+  color:                    var(--dt-text);
+  background:               var(--dt-bg);
+  -webkit-font-smoothing:   antialiased;
+  -moz-osx-font-smoothing:  grayscale;
+}
+
+/* ── CARD UTILITY CLASSES ──────────────────────────────────────── */
+.card {
+  background:    var(--dt-card);
+  border:        1px solid rgba(0,0,0,0.07);
+  border-radius: var(--r-lg);
+  box-shadow:    var(--dt-shadow-md);
+}
+.card-alt {
+  background:    var(--dt-card-alt);
+  border:        1px solid rgba(0,0,0,0.06);
+  border-radius: var(--r-lg);
+  box-shadow:    var(--dt-shadow-sm);
+}
+
+/* Legacy glass classes → map to clean cards */
+.glass        { background: var(--dt-card);     border: 1px solid rgba(0,0,0,0.07); box-shadow: var(--dt-shadow-md); }
+.glass-panel  { background: var(--dt-card);     border: 1px solid rgba(0,0,0,0.07); border-radius: var(--r-lg); box-shadow: var(--dt-shadow-md); }
+.glass-card   { background: var(--dt-card);     border: 1px solid rgba(0,0,0,0.07); border-radius: var(--r-md);  box-shadow: var(--dt-shadow-sm);
+                transition: box-shadow 0.2s, transform 0.2s; }
+.glass-card:hover { box-shadow: var(--dt-shadow-lg); transform: translateY(-1px); }
+
+/* ── REACT FLOW ────────────────────────────────────────────────── */
+.react-flow__node { border-radius: var(--r-lg); }
+
+.react-flow__edge-path { stroke: rgba(23,24,28,0.12); stroke-width: 2; }
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke: var(--dt-accent); stroke-dasharray: 6;
+  animation: dash 1.2s linear infinite;
+}
+@keyframes dash { from { stroke-dashoffset: 12; } }
+
+.react-flow__background { background: var(--dt-bg) !important; }
+
+.react-flow__controls {
+  border-radius: var(--r-sm) !important; overflow: hidden;
+  box-shadow: var(--dt-shadow-md) !important;
+  border: 1px solid rgba(0,0,0,0.07) !important;
+}
+.react-flow__controls button {
+  background: var(--dt-card) !important;
+  border-color: rgba(0,0,0,0.07) !important;
+  color: var(--dt-text) !important;
+  backdrop-filter: none !important;
+}
+.react-flow__minimap {
+  border-radius: var(--r-sm) !important; overflow: hidden !important;
+  box-shadow: var(--dt-shadow-md) !important;
+  border: 1px solid rgba(0,0,0,0.07) !important;
+  background: var(--dt-card-alt) !important;
+}
+
+/* ── TYPOGRAPHY ─────────────────────────────────────────────────── */
+h1 { font-size: 26px; font-weight: 800; line-height: 1.2; letter-spacing: -0.6px; }
+h2 { font-size: 18px; font-weight: 700; line-height: 1.3; letter-spacing: -0.4px; }
+h3 { font-size: 14px; font-weight: 600; line-height: 1.4; letter-spacing: -0.2px; }
+
+/* ── SCROLLBAR ──────────────────────────────────────────────────── */
+::-webkit-scrollbar             { width: 5px; height: 5px; }
+::-webkit-scrollbar-track       { background: transparent; }
+::-webkit-scrollbar-thumb       { background: rgba(0,0,0,0.10); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.20); }
+
+/* ── SELECTION ──────────────────────────────────────────────────── */
+::selection { background: rgba(0,255,255,0.30); }
+
+/* ── REACT FLOW Z-INDEX LAYERING ───────────────────────────────── */
+.react-flow__nodes {
+  z-index: auto !important;
+  pointer-events: none;
+}
+.react-flow__node {
+  pointer-events: auto;
+}
+.react-flow__edges {
+  z-index: 10 !important;
+  pointer-events: none;
+}
+.react-flow__edge {
+  pointer-events: auto;
+}
+
+/* Tanks, Pumps, Switches (Bottom layers, under pipes) */
+.react-flow__node-tank,
+.react-flow__node-central_tank,
+.react-flow__node-source_tank,
+.react-flow__node-pump,
+.react-flow__node-switch {
+  z-index: 5 !important;
+}
+
+/* Sensors (Top layers, on top of pipes) */
+.react-flow__node-sensor {
+  z-index: 15 !important;
+}
+
+/* Viewport Guide Node (Deepest background layer) */
+.react-flow__node-viewportGuide {
+  z-index: 1 !important;
+}
+
+@keyframes dash-flow { to { stroke-dashoffset: -40; } }
+
+/* ── Enterprise animations ─────────────────────────────────── */
+@keyframes pulse-live {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.75); }
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Canvas Cursor tweaks when editMode is OFF ───────────────────── */
+.edit-mode-off .react-flow__node {
+  cursor: default !important;
+}
+.edit-mode-off .react-flow__node-switch {
+  cursor: pointer !important;
+}
+.edit-mode-off .react-flow__edge,
+.edit-mode-off .react-flow__edge-path,
+.edit-mode-off .react-flow__edge-interaction {
+  cursor: grab !important;
+}
+
+/* ── Recharts focus overrides ───────────────────────────────────── */
+.recharts-wrapper,
+.recharts-wrapper:focus,
+.recharts-wrapper:active,
+.recharts-surface,
+.recharts-surface:focus,
+.recharts-surface:active {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+
+/* ── SYNCHRONIZED THEME TRANSITION SYSTEM ─────────────────────── */
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition: background 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              background-color 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              border-color 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              color 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              box-shadow 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              opacity 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              stroke 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              fill 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              backdrop-filter 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              -webkit-backdrop-filter 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              filter 300ms cubic-bezier(0.4, 0, 0.2, 1) !important,
+              text-shadow 300ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* ── NOTIFICATION BELL ANIMATIONS ──────────────────────────────── */
+@keyframes badgePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+
+@keyframes bellSwing {
+  0%, 100% { transform: rotate(0); }
+  20%, 60% { transform: rotate(10deg); }
+  40%, 80% { transform: rotate(-10deg); }
+}
+
+.animate-bell-swing {
+  animation: bellSwing 0.6s ease-in-out;
+  transform-origin: top center;
+}
+
+.animate-badge-pulse {
+  animation: badgePulse 1.8s infinite;
+}
+
+/* ── MODERN BUTTON MICRO-INTERACTIONS ──────────────────────────── */
+.modern-header-btn {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.modern-header-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06) !important;
+}
+.dark .modern-header-btn:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+.modern-header-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+/* ── Hydroponic Liquid Energy Wave Animation ────────────────── */
+/* ── Hydroponic Liquid Energy Wave Animation ────────────────── */
+@keyframes hydroponicLiquidWave {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-hydro-liquid {
+  background-size: 200% 200%;
+  animation: hydroponicLiquidWave 3s ease infinite;
+}
+
+/* ── Hydroponic Liquid Wave Flow Animation (Sine Wave Fluid Micro-interaction) ── */
+@keyframes liquidWaveFlow {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-liquid-wave {
+  animation: liquidWaveFlow 2.2s linear infinite;
+}
+
+/* ── Volumetric Laser Conduit Plasma Wave (faster, more intense energy stream) ── */
+@keyframes plasmaWaveFlow {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-plasma-wave {
+  animation: plasmaWaveFlow 1.6s linear infinite;
+}
+
+/* Spark capsule leading-edge flicker */
+@keyframes sparkFlicker {
+  0%, 100% { opacity: 1; }
+  45%       { opacity: 0.72; }
+  50%       { opacity: 1; }
+  75%       { opacity: 0.88; }
+}
+
+.animate-spark-flicker {
+  animation: sparkFlicker 1.8s ease-in-out infinite;
+}

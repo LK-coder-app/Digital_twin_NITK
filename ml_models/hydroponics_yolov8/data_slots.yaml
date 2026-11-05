@@ -1,0 +1,9 @@
+# YOLOv8 Hydroponics Precision Slot & Plant Detection
+path: E:/Digital_Twin/Digital_twin_dev/ml_models/hydroponics_yolov8/dataset_slot_plant
+train: images/train
+val: images/val
+
+names:
+  0: empty_slot
+  1: plant
+  2: pipe
