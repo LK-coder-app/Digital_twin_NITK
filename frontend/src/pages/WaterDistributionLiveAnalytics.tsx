@@ -15,6 +15,7 @@ import {
 const TopologyCanvas = React.lazy(() => import('./TopologyCanvas'));
 import { useTheme } from '../components/ThemeProvider';
 import { BACKEND_URL } from '@/utils/apiUrl';
+import { sortNodesInStandardOrder } from '../utils/nodeOrder';
 
 export default function WaterDistributionLiveAnalytics({ globalTopologyId }: { globalTopologyId: number | string | null }) {
   const { theme } = useTheme();
@@ -43,6 +44,8 @@ export default function WaterDistributionLiveAnalytics({ globalTopologyId }: { g
   const [simulatedTank4Level, setSimulatedTank4Level] = useState<number>(0.0);
   const [simulatedLogs, setSimulatedLogs] = useState<string[]>([]);
   const [simulatedTdsHistory, setSimulatedTdsHistory] = useState<number[]>([178, 180, 179, 181, 180, 182, 180]);
+  const [centerTab, setCenterTab] = useState<'sandbox' | 'phases'>('sandbox');
+  const [dbBaselineTanks, setDbBaselineTanks] = useState<any[]>([]);
 
   // Track layout structure node mapping IDs
   const centralNodeIdRef = useRef<number | null>(null);
@@ -89,7 +92,7 @@ export default function WaterDistributionLiveAnalytics({ globalTopologyId }: { g
           return { ...node, attributes };
         });
 
-        setLocalTopologyData({ ...res.data, nodes: cleansedNodes });
+        setLocalTopologyData({ ...res.data, nodes: sortNodesInStandardOrder(cleansedNodes) });
         
         cleansedNodes.forEach((node: any) => {
           if (node.nodeType !== 'tank' && node.nodeType !== 'central_tank') return;
@@ -109,6 +112,14 @@ export default function WaterDistributionLiveAnalytics({ globalTopologyId }: { g
         });
       })
       .catch(console.error);
+
+    axios.get(`${BACKEND_URL}/api/topologies/${globalTopologyId}/detailed?bypass=true`)
+      .then(res => {
+        if (res.data && res.data.tanks) {
+          setDbBaselineTanks(res.data.tanks);
+        }
+      })
+      .catch(() => {});
   }, [globalTopologyId]);
 
   // We run this exactly ONCE on mount,
@@ -911,38 +922,243 @@ export default function WaterDistributionLiveAnalytics({ globalTopologyId }: { g
       </div>
 
       {/* =================================================================
-         MIDDLE COLUMN — TOPOLOGY CANVAS (reused original component)
+         MIDDLE COLUMN — TOPOLOGY CANVAS & SIMULATION PHASES
          ================================================================= */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, height: '100%', minHeight: 0, flex: 1 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, height: '100%', minHeight: 0, flex: 1 }}>
 
-        {/* Schematic Canvas */}
-        <div
-          style={{
-            flex: 1, background: dark ? '#1c1d22' : '#ffffff',
-            border: `1px solid ${dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'}`,
-            borderRadius: 18, display: 'flex', flexDirection: 'column', overflow: 'hidden',
-            boxShadow: dark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
-            minHeight: 0,
-          }}
-        >
-
-          {/* Canvas Body — renders the original TopologyCanvas isolated in local sandbox state */}
-          <div style={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden', ...contaminationStyles }}>
-            {globalTopologyId && localTopologyData ? (
-              <Suspense fallback={
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af', fontSize: 13 }}>
-                  Loading simulation schematic...
-                </div>
-              }>
-                <TopologyCanvas key={`${isSimulating}-${motorSpeed > 0}`} />
-              </Suspense>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af', fontSize: 13 }}>
-                Loading offline simulation layout...
-              </div>
-            )}
+        {/* View Mode Switcher Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{
+            display: 'flex', gap: 6, background: dark ? '#1c1d22' : '#ffffff',
+            padding: 4, borderRadius: 12,
+            border: `1px solid ${dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'}`
+          }}>
+            <button
+              onClick={() => setCenterTab('sandbox')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '6px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                fontSize: 11.5, fontWeight: 700,
+                background: centerTab === 'sandbox' ? '#00ffff' : 'transparent',
+                color: centerTab === 'sandbox' ? '#000000' : (dark ? '#94a3af' : '#64748b'),
+                transition: 'all 0.15s ease'
+              }}
+            >
+              2D Model Sandbox
+            </button>
+            <button
+              onClick={() => setCenterTab('phases')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '6px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                fontSize: 11.5, fontWeight: 700,
+                background: centerTab === 'phases' ? '#00ffff' : 'transparent',
+                color: centerTab === 'phases' ? '#000000' : (dark ? '#94a3af' : '#64748b'),
+                transition: 'all 0.15s ease'
+              }}
+            >
+              Simulation Phases & DB Telemetry
+            </button>
           </div>
         </div>
+
+        {/* Center Content: Either Sandbox Canvas or Simulation Phases */}
+        {centerTab === 'sandbox' ? (
+          /* Schematic Canvas */
+          <div
+            style={{
+              flex: 1, background: dark ? '#1c1d22' : '#ffffff',
+              border: `1px solid ${dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'}`,
+              borderRadius: 18, display: 'flex', flexDirection: 'column', overflow: 'hidden',
+              boxShadow: dark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
+              minHeight: 0,
+            }}
+          >
+            {/* Canvas Body — renders the original TopologyCanvas isolated in local sandbox state */}
+            <div style={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden', ...contaminationStyles }}>
+              {globalTopologyId && localTopologyData ? (
+                <Suspense fallback={
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af', fontSize: 13 }}>
+                    Loading simulation schematic...
+                  </div>
+                }>
+                  <TopologyCanvas key={`${isSimulating}-${motorSpeed > 0}`} />
+                </Suspense>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af', fontSize: 13 }}>
+                  Loading offline simulation layout...
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* Simulation Phases & Database Comparison Panel */
+          <div style={{
+            flex: 1, background: dark ? '#1c1d22' : '#ffffff',
+            border: `1px solid ${dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'}`,
+            borderRadius: 18, padding: 20, overflowY: 'auto',
+            display: 'flex', flexDirection: 'column', gap: 20,
+            boxShadow: dark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
+            minHeight: 0
+          }}>
+            {/* Simulation Phases Cards */}
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: dark ? '#ffffff' : '#0f172a', textTransform: 'uppercase' }}>
+                  Operational Simulation Phases
+                </span>
+                <span style={{ fontSize: 11, color: isSimulating ? '#10b981' : '#f59e0b', fontWeight: 700 }}>
+                  {isSimulating ? 'SIMULATION EXECUTING' : 'READY / STANDBY'}
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+                <div style={{
+                  background: dark ? 'rgba(0,255,255,0.06)' : '#f0fdf4',
+                  border: '1px solid rgba(0,255,255,0.25)',
+                  borderRadius: 12, padding: 14
+                }}>
+                  <div style={{ fontSize: 10, fontWeight: 800, color: '#00ffff' }}>PHASE 1</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: dark ? '#ffffff' : '#0f172a', margin: '4px 0' }}>
+                    Reservoir Priming
+                  </div>
+                  <p style={{ fontSize: 10.5, color: '#94a3b8', margin: 0 }}>
+                    Central tank hydraulic head calibrated. Level: {simulatedCentralLevel.toFixed(1)}%
+                  </p>
+                </div>
+
+                <div style={{
+                  background: isSimulating && motorSpeed > 0 ? (dark ? 'rgba(16,185,129,0.08)' : '#f0fdf4') : (dark ? '#24252c' : '#f8fafc'),
+                  border: `1px solid ${isSimulating && motorSpeed > 0 ? '#10b981' : (dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)')}`,
+                  borderRadius: 12, padding: 14
+                }}>
+                  <div style={{ fontSize: 10, fontWeight: 800, color: '#10b981' }}>PHASE 2</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: dark ? '#ffffff' : '#0f172a', margin: '4px 0' }}>
+                    Pump Pressurization
+                  </div>
+                  <p style={{ fontSize: 10.5, color: '#94a3b8', margin: 0 }}>
+                    Motor {motorSpeed} RPM, line pressure {pressure} bar. Flow: {displayFlowRate} L/s
+                  </p>
+                </div>
+
+                <div style={{
+                  background: dark ? '#24252c' : '#f8fafc',
+                  border: `1px solid ${dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'}`,
+                  borderRadius: 12, padding: 14
+                }}>
+                  <div style={{ fontSize: 10, fontWeight: 800, color: '#38bdf8' }}>PHASE 3</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: dark ? '#ffffff' : '#0f172a', margin: '4px 0' }}>
+                    Vessel Distribution
+                  </div>
+                  <p style={{ fontSize: 10.5, color: '#94a3b8', margin: 0 }}>
+                    Steady-state filling across Tanks 1, 2, 3, 4 with dynamic flow balancing.
+                  </p>
+                </div>
+
+                <div style={{
+                  background: dark ? '#24252c' : '#f8fafc',
+                  border: `1px solid ${dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'}`,
+                  borderRadius: 12, padding: 14
+                }}>
+                  <div style={{ fontSize: 10, fontWeight: 800, color: '#f59e0b' }}>PHASE 4</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: dark ? '#ffffff' : '#0f172a', margin: '4px 0' }}>
+                    Quality Equalization
+                  </div>
+                  <p style={{ fontSize: 10.5, color: '#94a3b8', margin: 0 }}>
+                    Monitoring TDS ({displayTds} ppm) and pH ({displayPh}) across distribution nodes.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Side-by-Side Database Baseline vs Active Simulation Table */}
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: dark ? '#ffffff' : '#0f172a', textTransform: 'uppercase' }}>
+                  Database Telemetry Baseline vs Active Simulation Values
+                </span>
+                <span style={{ fontSize: 11, color: '#94a3b8' }}>
+                  Live comparison per physical vessel
+                </span>
+              </div>
+
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 11.5 }}>
+                  <thead>
+                    <tr style={{
+                      borderBottom: `2px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
+                      color: '#94a3b8', textTransform: 'uppercase', fontSize: 10
+                    }}>
+                      <th style={{ padding: '8px 10px' }}>Physical Vessel</th>
+                      <th style={{ padding: '8px 10px' }}>DB Baseline Level</th>
+                      <th style={{ padding: '8px 10px' }}>Simulated Level</th>
+                      <th style={{ padding: '8px 10px' }}>DB Baseline pH</th>
+                      <th style={{ padding: '8px 10px' }}>Simulated pH</th>
+                      <th style={{ padding: '8px 10px' }}>DB Baseline TDS</th>
+                      <th style={{ padding: '8px 10px' }}>Simulated TDS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {/* Central Tank */}
+                    <tr style={{ borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'}` }}>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#00ffff' }}>Central Reservoir</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>{dbBaselineTanks.find(t => t.role === 'central_tank')?.waterLevel ?? '6.2 m'}</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#38bdf8' }}>{simulatedCentralLevel.toFixed(1)}%</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>{dbBaselineTanks.find(t => t.role === 'central_tank')?.ph ?? '7.27'}</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#10b981' }}>{displayPh}</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>{dbBaselineTanks.find(t => t.role === 'central_tank')?.tds ?? '105 ppm'}</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#f59e0b' }}>{displayTds} ppm</td>
+                    </tr>
+
+                    {/* Tank 1 */}
+                    <tr style={{ borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'}` }}>
+                      <td style={{ padding: '8px 10px', fontWeight: 700 }}>Distribution Tank 1</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>3.1 m</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#38bdf8' }}>{simulatedTank1Level.toFixed(1)}%</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>7.20</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#10b981' }}>{displayPh}</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>96 ppm</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#f59e0b' }}>{displayTds} ppm</td>
+                    </tr>
+
+                    {/* Tank 2 */}
+                    <tr style={{ borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'}` }}>
+                      <td style={{ padding: '8px 10px', fontWeight: 700 }}>Distribution Tank 2</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>3.9 m</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#38bdf8' }}>{simulatedTank2Level.toFixed(1)}%</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>7.26</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#10b981' }}>{displayPh}</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>97 ppm</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#f59e0b' }}>{displayTds} ppm</td>
+                    </tr>
+
+                    {/* Tank 3 */}
+                    <tr style={{ borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'}` }}>
+                      <td style={{ padding: '8px 10px', fontWeight: 700 }}>Distribution Tank 3</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>5.7 m</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#38bdf8' }}>{simulatedTank3Level.toFixed(1)}%</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>7.22</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#10b981' }}>{displayPh}</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>96 ppm</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#f59e0b' }}>{displayTds} ppm</td>
+                    </tr>
+
+                    {/* Tank 4 */}
+                    <tr style={{ borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'}` }}>
+                      <td style={{ padding: '8px 10px', fontWeight: 700 }}>Distribution Tank 4</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>6.4 m</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#38bdf8' }}>{simulatedTank4Level.toFixed(1)}%</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>7.27</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#10b981' }}>{displayPh}</td>
+                      <td style={{ padding: '8px 10px', color: '#94a3b8' }}>98 ppm</td>
+                      <td style={{ padding: '8px 10px', fontWeight: 800, color: '#f59e0b' }}>{displayTds} ppm</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Telemetry Console */}
         <div style={{

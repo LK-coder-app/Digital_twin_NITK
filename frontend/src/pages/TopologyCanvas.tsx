@@ -310,6 +310,51 @@ const PrecisionHandle = ({
   );
 };
 
+/* ─── Tank Telemetry Badge (displays live database readings on the tank) ─── */
+function TankTelemetryBadge({ data, isCentral = false }: { data?: LiveNodeData; isCentral?: boolean }) {
+  const wl = data?.waterLevel;
+  const ph = data?.ph;
+  const tds = data?.tds;
+  const temp = data?.temperature;
+  const hasSensors = wl !== undefined || ph !== undefined || tds !== undefined || temp !== undefined;
+
+  return (
+    <div className="absolute top-[75%] left-1/2 -translate-x-1/2 whitespace-nowrap flex flex-col items-center gap-1 pointer-events-none z-50 select-none">
+      {/* Node Title Badge */}
+      <div className="bg-slate-900/95 backdrop-blur-md border border-cyan-500/40 text-cyan-200 text-[11px] font-bold px-2.5 py-0.5 rounded shadow-lg flex items-center gap-1.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+        <span>{data?.nodeName || (isCentral ? 'Central Tank' : 'Distribution Tank')}</span>
+      </div>
+
+      {/* Real-time Database Sensor Values */}
+      {hasSensors && (
+        <div className="flex items-center gap-1.5 bg-black/85 backdrop-blur-md px-2 py-0.5 rounded-md border border-white/20 shadow-xl text-[10px] font-mono">
+          {wl !== undefined && (
+            <span className="text-cyan-400 font-bold" title="Water Level">
+              💧{Number(wl).toFixed(1)}m
+            </span>
+          )}
+          {ph !== undefined && (
+            <span className="text-emerald-400 font-bold" title="pH Level">
+              🧪{Number(ph).toFixed(2)}
+            </span>
+          )}
+          {tds !== undefined && (
+            <span className="text-amber-400 font-bold" title="Total Dissolved Solids (TDS)">
+              ⚡{Math.round(Number(tds))}ppm
+            </span>
+          )}
+          {temp !== undefined && (
+            <span className="text-rose-400 font-bold" title="Temperature">
+              🌡️{Number(temp).toFixed(1)}°C
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ─── node views (with optional NodeResizer) ─────────────────────── */
 function TankNodeView({ id, data, selected }: NodeProps<LiveNodeData>) {
   const tankState = deriveTankState(data ?? {});
@@ -622,9 +667,7 @@ function TankNodeView({ id, data, selected }: NodeProps<LiveNodeData>) {
           tempMaxThreshold={data?.tempMaxThreshold}
         />
       </div>
-      <div className="absolute top-[79%] left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold px-3 py-1 rounded shadow pointer-events-none z-50">
-        {data?.nodeName || 'Unnamed Node'}
-      </div>
+      <TankTelemetryBadge data={data} isCentral={false} />
     </div>
   );
 }
@@ -699,9 +742,7 @@ function CentralTankNodeView({ id, data, selected }: NodeProps<LiveNodeData>) {
           handleStyle={{ background: '#00ffff', borderColor: '#17181c', width: 10, height: 10, borderRadius: 3 }}
         />
       )}
-      <div className="absolute top-[79%] left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold px-3 py-1 rounded shadow pointer-events-none z-50">
-        {data?.nodeName || 'Unnamed Node'}
-      </div>
+      <TankTelemetryBadge data={data} isCentral={true} />
     </div>
   );
 }
@@ -746,9 +787,7 @@ function SourceTankNodeView({ id, data, selected }: NodeProps<LiveNodeData>) {
           tempMaxThreshold={data?.tempMaxThreshold}
         />
       </div>
-      <div className="absolute top-[79%] left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold px-3 py-1 rounded shadow pointer-events-none z-50">
-        {data?.nodeName || 'Unnamed Node'}
-      </div>
+      <TankTelemetryBadge data={data} isCentral={false} />
     </div>
   );
 }
@@ -852,9 +891,7 @@ function SwitchNodeView({ id, data, selected }: NodeProps<LiveNodeData>) {
           </>
         )}
       </div>
-      <div className="absolute top-[79%] left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold px-3 py-1 rounded shadow pointer-events-none z-50">
-        {data?.nodeName || 'Unnamed Node'}
-      </div>
+      <TankTelemetryBadge data={data} isCentral={false} />
     </div>
   );
 }
@@ -1098,11 +1135,19 @@ function SensorNodeView({ id, data, selected }: NodeProps<LiveNodeData>) {
     return null;
   })();
 
+  const rawVal = (() => {
+    if (type === 'water_level') return data?.waterLevel;
+    if (type === 'ph') return data?.ph;
+    if (type === 'tds') return data?.tds;
+    if (type === 'temperature') return data?.temperature;
+    return data?.sensors?.[0]?.value;
+  })();
+
   const configs: Record<string, { icon: any; color: string; val: string; svgName: string }> = {
-    water_level: { icon: <Gauge size={14} />, color: '#38bdf8', val: `${data?.waterLevel ?? 0}%`, svgName: 'ultrasonic' },
-    ph: { icon: <Activity size={14} />, color: '#10b981', val: `${data?.ph ?? 0} pH`, svgName: 'ph' },
-    tds: { icon: <Zap size={14} />, color: '#f59e0b', val: `${Math.round(data?.tds ?? 0)} ppm`, svgName: 'tds' },
-    temperature: { icon: <Thermometer size={14} />, color: '#ef4444', val: `${data?.temperature ?? 0}°C`, svgName: 'temperature' },
+    water_level: { icon: <Gauge size={14} />, color: '#38bdf8', val: `${rawVal !== undefined && rawVal !== null ? Number(rawVal).toFixed(1) : 0} m`, svgName: 'ultrasonic' },
+    ph: { icon: <Activity size={14} />, color: '#10b981', val: `${rawVal !== undefined && rawVal !== null ? Number(rawVal).toFixed(2) : 7.2} pH`, svgName: 'ph' },
+    tds: { icon: <Zap size={14} />, color: '#f59e0b', val: `${rawVal !== undefined && rawVal !== null ? Math.round(Number(rawVal)) : 100} ppm`, svgName: 'tds' },
+    temperature: { icon: <Thermometer size={14} />, color: '#ef4444', val: `${rawVal !== undefined && rawVal !== null ? Number(rawVal).toFixed(1) : 25}°C`, svgName: 'temperature' },
   };
   const cfg = configs[type] || configs.water_level;
 
@@ -1150,6 +1195,24 @@ function SensorNodeView({ id, data, selected }: NodeProps<LiveNodeData>) {
               style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
             />
           )}
+        </div>
+
+        {/* Live numerical reading badge */}
+        <div style={{
+          marginTop: 2,
+          padding: '1px 5px',
+          borderRadius: 4,
+          background: 'rgba(15, 23, 42, 0.90)',
+          border: `1px solid ${cfg.color}55`,
+          color: cfg.color,
+          fontSize: 9.5,
+          fontFamily: 'monospace',
+          fontWeight: 700,
+          whiteSpace: 'nowrap',
+          pointerEvents: 'none',
+          boxShadow: '0 2px 4px rgba(0,0,0,0.4)'
+        }}>
+          {cfg.val}
         </div>
       </div>
     </div>
@@ -1637,6 +1700,7 @@ export default function TopologyCanvas() {
   const [showConnectMenu, setShowConnectMenu] = useState(false);
   const [activeConnectNodeId, setActiveConnectNodeId] = useState<string | null>(null);
   const [showCustomizeMenu, setShowCustomizeMenu] = useState(false);
+  const [showTelemetryHud, setShowTelemetryHud] = useState(false);
 
   const { isAdmin } = useAuth();
   const { theme } = useTheme();
@@ -2197,10 +2261,31 @@ export default function TopologyCanvas() {
             const zIndexVal = isSensor ? 20 : 5;
             const pointerEventsVal = 'auto';
 
-            const wl = node.sensors?.find((s: any) => s.sensorType === 'water_level')?.value ?? 0;
-            const phVal = node.sensors?.find((s: any) => s.sensorType === 'ph')?.value ?? 0;
-            const tdsVal = node.sensors?.find((s: any) => s.sensorType === 'tds')?.value ?? 0;
-            const tempVal = node.sensors?.find((s: any) => s.sensorType === 'temperature')?.value ?? 0;
+            let wl = node.sensors?.find((s: any) => s.sensorType === 'water_level' || s.sensorType === 'ultrasonic')?.value ?? (node.nodeType === 'water_level' ? node.sensors?.[0]?.value : 0);
+            let phVal = node.sensors?.find((s: any) => s.sensorType === 'ph')?.value ?? (node.nodeType === 'ph' ? node.sensors?.[0]?.value : 0);
+            let tdsVal = node.sensors?.find((s: any) => s.sensorType === 'tds')?.value ?? (node.nodeType === 'tds' ? node.sensors?.[0]?.value : 0);
+            let tempVal = node.sensors?.find((s: any) => s.sensorType === 'temperature' || s.sensorType === 'temp')?.value ?? (node.nodeType === 'temperature' ? node.sensors?.[0]?.value : 0);
+
+            // Satellite sensor aggregation for tanks
+            if (node.nodeType === 'tank' || node.nodeType === 'central_tank') {
+              const cleanNodeName = (node.nodeName || '').toLowerCase().replace(/[\s-_]/g, '');
+              data.nodes.forEach((otherNode: any) => {
+                if (otherNode.id === node.id) return;
+                const otherClean = (otherNode.nodeName || '').toLowerCase().replace(/[\s-_]/g, '');
+                if (otherClean.includes(cleanNodeName) || (cleanNodeName.includes('central') && otherClean.includes('central'))) {
+                  otherNode.sensors?.forEach((s: any) => {
+                    const st = (s.sensorType || '').toLowerCase();
+                    const val = Number(s.value);
+                    if (val !== undefined && val !== null && !isNaN(val)) {
+                      if ((st.includes('water') || st.includes('level') || st.includes('ultra')) && (!wl || wl === 0)) wl = val;
+                      if (st.includes('ph') && (!phVal || phVal === 0)) phVal = val;
+                      if (st.includes('tds') && (!tdsVal || tdsVal === 0)) tdsVal = val;
+                      if (st.includes('temp') && (!tempVal || tempVal === 0)) tempVal = val;
+                    }
+                  });
+                }
+              });
+            }
 
             return {
               id: node.id.toString(),
@@ -3202,6 +3287,127 @@ export default function TopologyCanvas() {
   /* ─────────────────────────────────────────────────────────── */
   return (
     <div ref={containerRef} className="w-full h-full relative overflow-hidden rounded-[24px]" style={{ background: dark ? '#1c1d22' : '#f8fafc' }}>
+
+      {/* ── Floating Live Telemetry HUD Button & Overlay ── */}
+      <div style={{
+        position: 'absolute', top: 16,
+        left: isAdmin && editMode ? 420 : 16,
+        zIndex: 25, display: 'flex', flexDirection: 'column', alignItems: 'flex-start'
+      }}>
+        <button
+          onClick={() => setShowTelemetryHud(v => !v)}
+          title="Toggle Live Telemetry HUD"
+          style={{
+            display: 'flex', alignItems: 'center', gap: 7,
+            padding: '8px 14px', borderRadius: 12, cursor: 'pointer',
+            border: showTelemetryHud
+              ? '1.5px solid rgba(0,255,255,0.7)'
+              : `1.5px solid ${dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'}`,
+            background: showTelemetryHud ? 'rgba(23,24,28,0.92)' : (dark ? 'rgba(30,31,38,0.85)' : 'rgba(255,255,255,0.90)'),
+            backdropFilter: 'blur(10px)',
+            boxShadow: showTelemetryHud
+              ? '0 0 16px rgba(0,255,255,0.25), 0 4px 12px rgba(0,0,0,0.25)'
+              : '0 2px 8px rgba(0,0,0,0.10)',
+            fontFamily: FONT, transition: 'all 0.15s ease',
+          }}
+        >
+          <Activity size={14} className={showTelemetryHud ? 'animate-pulse text-cyan-400' : 'text-slate-400'} />
+          <span style={{ fontSize: 12, fontWeight: 700, color: showTelemetryHud ? '#00ffff' : (dark ? '#e2e8f0' : '#1e293b') }}>
+            Live Sensor Data
+          </span>
+          <span style={{
+            width: 7, height: 7, borderRadius: '50%',
+            background: '#10b981',
+            boxShadow: '0 0 8px #10b981',
+          }} />
+        </button>
+
+        {/* Live Telemetry Slide-Down HUD */}
+        {showTelemetryHud && (
+          <div style={{
+            marginTop: 8,
+            width: 330,
+            maxHeight: 'calc(100vh - 220px)',
+            background: 'rgba(17, 24, 39, 0.95)',
+            backdropFilter: 'blur(16px)',
+            border: '1px solid rgba(0,255,255,0.3)',
+            borderRadius: 16,
+            padding: 14,
+            boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            zIndex: 40,
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981' }} />
+                <span style={{ fontSize: 11, fontWeight: 800, color: '#00ffff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Live Sensor Values
+                </span>
+              </div>
+              <a
+                href={`/data/${id || '1'}`}
+                style={{
+                  fontSize: 10.5, fontWeight: 700, color: '#38bdf8', textDecoration: 'none',
+                  display: 'flex', alignItems: 'center', gap: 4, padding: '2px 6px',
+                  borderRadius: 6, background: 'rgba(56,189,248,0.12)'
+                }}
+              >
+                <span>Full Data Page</span>
+                <span>↗</span>
+              </a>
+            </div>
+
+            {/* List all tank nodes with real-time values */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {nodes.filter((n: any) => n.type === 'tank' || n.type === 'central_tank').map((tankNode: any) => {
+                const td = tankNode.data as LiveNodeData;
+                return (
+                  <div
+                    key={tankNode.id}
+                    style={{
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: 10, padding: '8px 10px',
+                      display: 'flex', flexDirection: 'column', gap: 6
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: 11.5, fontWeight: 800, color: '#ffffff' }}>
+                        {td.nodeName || 'Tank'}
+                      </span>
+                      <span style={{ fontSize: 9.5, color: '#10b981', fontWeight: 700 }}>
+                        {td.status || 'Healthy'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, fontSize: 10, fontFamily: 'monospace' }}>
+                      <div style={{ background: 'rgba(56,189,248,0.1)', padding: '3px 4px', borderRadius: 4, textAlign: 'center' }}>
+                        <div style={{ color: '#94a3b8', fontSize: 8 }}>LEVEL</div>
+                        <div style={{ color: '#38bdf8', fontWeight: 800 }}>{td.waterLevel !== undefined ? `${Number(td.waterLevel).toFixed(1)}m` : '—'}</div>
+                      </div>
+                      <div style={{ background: 'rgba(16,185,129,0.1)', padding: '3px 4px', borderRadius: 4, textAlign: 'center' }}>
+                        <div style={{ color: '#94a3b8', fontSize: 8 }}>pH</div>
+                        <div style={{ color: '#10b981', fontWeight: 800 }}>{td.ph !== undefined ? Number(td.ph).toFixed(2) : '—'}</div>
+                      </div>
+                      <div style={{ background: 'rgba(245,158,11,0.1)', padding: '3px 4px', borderRadius: 4, textAlign: 'center' }}>
+                        <div style={{ color: '#94a3b8', fontSize: 8 }}>TDS</div>
+                        <div style={{ color: '#f59e0b', fontWeight: 800 }}>{td.tds !== undefined ? `${Math.round(Number(td.tds))}` : '—'}</div>
+                      </div>
+                      <div style={{ background: 'rgba(239,68,68,0.1)', padding: '3px 4px', borderRadius: 4, textAlign: 'center' }}>
+                        <div style={{ color: '#94a3b8', fontSize: 8 }}>TEMP</div>
+                        <div style={{ color: '#f87171', fontWeight: 800 }}>{td.temperature !== undefined ? `${Number(td.temperature).toFixed(1)}°` : '—'}</div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Top-left admin buttons (Viewport, Guide) */}
       {isAdmin && editMode && (

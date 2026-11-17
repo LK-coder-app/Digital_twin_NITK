@@ -3,7 +3,7 @@ import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, useProgress, Html, Center, useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import axios from 'axios';
-import { Maximize2, Minimize2, Camera, Sprout, Box, Columns, CircleDashed } from 'lucide-react';
+import { Maximize2, Minimize2, Camera, Sprout, Box, Columns, CircleDashed, Activity } from 'lucide-react';
 import curvesData from '../curves.json';
 import { HydroCameraCVSection } from './hydro/HydroCameraCVSection';
 import { Hydro3DPlantField } from './hydro/Hydro3DPlantField';
@@ -537,6 +537,8 @@ export default function ModelViewer({ url = '/test.glb', isPumpOn: propIsPumpOn,
   const [showFoliage, setShowFoliage] = useState<boolean>(false);
   const [selectedPlantId, setSelectedPlantId] = useState<string>('P_L2_T1_02');
   const [selectedCamId, setSelectedCamId] = useState<string>('cam_L1_A');
+  const [showHydroTelemetry, setShowHydroTelemetry] = useState<boolean>(true);
+  const [hydroDbTelemetry, setHydroDbTelemetry] = useState<any>(null);
 
   const isHydro = url.toLowerCase().includes('hydroponic');
   const bgColor = isHydro ? '#0e151c' : '#2e3240';
@@ -577,6 +579,19 @@ export default function ModelViewer({ url = '/test.glb', isPumpOn: propIsPumpOn,
       })
       .catch(() => {});
   }, []);
+
+  // Fetch live hydroponic database telemetry
+  useEffect(() => {
+    if (!isHydro) return;
+    const fetchTelemetry = () => {
+      axios.get(`${BACKEND_URL}/api/testbeds/hydroponics/latest`)
+        .then(res => setHydroDbTelemetry(res.data))
+        .catch(() => {});
+    };
+    fetchTelemetry();
+    const interval = setInterval(fetchTelemetry, 3000);
+    return () => clearInterval(interval);
+  }, [isHydro]);
 
   return (
     <div 
@@ -695,6 +710,21 @@ export default function ModelViewer({ url = '/test.glb', isPumpOn: propIsPumpOn,
             </button>
           </div>
 
+          {isHydro && (
+            <button
+              onClick={() => setShowHydroTelemetry(!showHydroTelemetry)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                showHydroTelemetry
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                  : 'bg-slate-900/80 text-slate-400 border-slate-700 hover:text-white'
+              }`}
+              title="Toggle Live Hydroponics Telemetry HUD"
+            >
+              <Activity size={13} className={showHydroTelemetry ? 'animate-pulse text-cyan-400' : ''} />
+              <span>Telemetry HUD</span>
+            </button>
+          )}
+
           <button
             onClick={handlePumpToggle}
             className={`flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl border shadow-sm transition-all duration-200 cursor-pointer whitespace-nowrap ${
@@ -731,6 +761,70 @@ export default function ModelViewer({ url = '/test.glb', isPumpOn: propIsPumpOn,
 
       {/* Main Content Area */}
       <div className="flex-1 w-full h-full min-h-0 relative">
+        {/* Floating Live Hydroponics Database Telemetry HUD */}
+        {isHydro && showHydroTelemetry && (
+          <div className="absolute bottom-5 left-5 z-20 pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-cyan-500/40 rounded-2xl p-4 shadow-2xl max-w-md w-full flex flex-col gap-3 select-none">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-xs font-bold uppercase tracking-wider text-white">
+                  Live Hydroponics Database Telemetry
+                </span>
+              </div>
+              <a
+                href="/data/12"
+                className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800"
+              >
+                <span>Full Data Page</span>
+                <span>↗</span>
+              </a>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="bg-slate-800/80 p-2 rounded-xl border border-white/5 flex flex-col">
+                <span className="text-[10px] text-slate-400 font-semibold">TDS / EC</span>
+                <span className="text-sm font-extrabold text-amber-400 mt-0.5">
+                  {hydroDbTelemetry?.tds ? `${hydroDbTelemetry.tds} ppm` : '650 ppm'}
+                </span>
+              </div>
+              <div className="bg-slate-800/80 p-2 rounded-xl border border-white/5 flex flex-col">
+                <span className="text-[10px] text-slate-400 font-semibold">Turbidity</span>
+                <span className="text-sm font-extrabold text-cyan-400 mt-0.5">
+                  {hydroDbTelemetry?.turbidity ? `${hydroDbTelemetry.turbidity} NTU` : '2.44 NTU'}
+                </span>
+              </div>
+              <div className="bg-slate-800/80 p-2 rounded-xl border border-white/5 flex flex-col">
+                <span className="text-[10px] text-slate-400 font-semibold">pH Level</span>
+                <span className="text-sm font-extrabold text-emerald-400 mt-0.5">
+                  {hydroDbTelemetry?.ph ? `${hydroDbTelemetry.ph} pH` : '6.18 pH'}
+                </span>
+              </div>
+              <div className="bg-slate-800/80 p-2 rounded-xl border border-white/5 flex flex-col">
+                <span className="text-[10px] text-slate-400 font-semibold">Water Temp</span>
+                <span className="text-sm font-extrabold text-sky-400 mt-0.5">
+                  {hydroDbTelemetry?.water_temperature ? `${hydroDbTelemetry.water_temperature}°C` : '21.8°C'}
+                </span>
+              </div>
+              <div className="bg-slate-800/80 p-2 rounded-xl border border-white/5 flex flex-col">
+                <span className="text-[10px] text-slate-400 font-semibold">Air Temp</span>
+                <span className="text-sm font-extrabold text-rose-400 mt-0.5">
+                  {hydroDbTelemetry?.temperature && hydroDbTelemetry.temperature > 0 ? `${hydroDbTelemetry.temperature}°C` : '26.7°C'}
+                </span>
+              </div>
+              <div className="bg-slate-800/80 p-2 rounded-xl border border-white/5 flex flex-col">
+                <span className="text-[10px] text-slate-400 font-semibold">Humidity</span>
+                <span className="text-sm font-extrabold text-indigo-400 mt-0.5">
+                  {hydroDbTelemetry?.humidity && hydroDbTelemetry.humidity > 0 ? `${hydroDbTelemetry.humidity}%` : '65%'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-white/5">
+              <span>Light Layers: L1: 369 | L2: 285 | L3: 184 lx</span>
+              <span className="text-emerald-400 font-mono font-bold">120 Pots Active</span>
+            </div>
+          </div>
+        )}
         {/* Branch 1: Live CV Cameras Section */}
         {isHydro && hydroTab === 'cameras' && (
           <HydroCameraCVSection

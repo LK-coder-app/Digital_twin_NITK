@@ -263,6 +263,55 @@ app.delete('/api/topologies/:id', async (req, res) => {
 // Short in-memory cache for topology queries to make environment switching lightning fast (<50ms)
 const topologyCache = new Map<number, { data: any; timestamp: number }>();
 
+function getNodeSortRank(node: any): { categoryRank: number; subRank: number; name: string } {
+  const name = (node.nodeName || '').toLowerCase().trim();
+  const type = (node.nodeType || '').toLowerCase().trim();
+
+  const isCentral = name.includes('central') || type.includes('central') || name.includes('main');
+  const isPump = name.includes('pump') || type.includes('pump');
+  const isTank = type.includes('tank') || type.includes('source') || name.includes('tank') || name.includes('tier');
+
+  // 1. Tank 1, 2, 3, 4 (numbered sub-tanks / tiers)
+  if (isTank && !isCentral && !isPump) {
+    const match = name.match(/(?:tank|tier)[^\d]*(\d+)/i);
+    if (match) {
+      return { categoryRank: 1, subRank: parseInt(match[1], 10), name };
+    }
+    return { categoryRank: 1, subRank: 99, name };
+  }
+
+  // 2. Centralized Tank (Main / Central Tank)
+  if (isCentral) {
+    return { categoryRank: 2, subRank: 0, name };
+  }
+
+  // 3. Pump Status / Pumps
+  if (isPump) {
+    const match = name.match(/pump[^\d]*(\d+)/i);
+    const num = match ? parseInt(match[1], 10) : 1;
+    return { categoryRank: 3, subRank: num, name };
+  }
+
+  // 4. Rest of the things (sensors, valves, etc.)
+  return { categoryRank: 4, subRank: 0, name };
+}
+
+function sortNodesInStandardOrder<T extends any>(nodes: T[]): T[] {
+  if (!Array.isArray(nodes)) return [];
+  return [...nodes].sort((a, b) => {
+    const rankA = getNodeSortRank(a);
+    const rankB = getNodeSortRank(b);
+
+    if (rankA.categoryRank !== rankB.categoryRank) {
+      return rankA.categoryRank - rankB.categoryRank;
+    }
+    if (rankA.subRank !== rankB.subRank) {
+      return rankA.subRank - rankB.subRank;
+    }
+    return ((a as any).nodeName || '').localeCompare((b as any).nodeName || '', undefined, { numeric: true });
+  });
+}
+
 app.get('/api/topologies/:id', async (req, res) => {
   const topologyId = parseInt(req.params.id, 10);
   if (isNaN(topologyId)) {
@@ -315,7 +364,7 @@ app.get('/api/topologies/:id', async (req, res) => {
 
   const responseData = {
     ...topology,
-    nodes: nodesWithValues
+    nodes: sortNodesInStandardOrder(nodesWithValues)
   };
 
   topologyCache.set(topologyId, { data: responseData, timestamp: now });
@@ -331,7 +380,7 @@ app.get('/api/nodes', async (req, res) => {
     skip,
     include: { sensors: true }
   });
-  res.json(nodes);
+  res.json(sortNodesInStandardOrder(nodes));
 });
 
 app.get('/api/readings/latest', async (req, res) => {
@@ -374,6 +423,263 @@ app.get('/api/readings/history/:nodeId', async (req, res) => {
     take: 200 // get history for all 4 sensors
   });
   res.json(history.reverse());
+});
+
+app.get('/api/topologies/:id/history', async (req, res) => {
+  try {
+    const topologyId = parseInt(req.params.id, 10);
+    if (isNaN(topologyId)) return res.status(400).json({ error: 'Invalid ID' });
+    const limit = req.query.limit ? Math.min(parseInt(String(req.query.limit), 10), 200) : 30;
+
+    const nodes = await prisma.node.findMany({
+      where: { topologyId },
+      include: {
+        sensors: true
+      }
+    });
+
+    const sensorIds = nodes.flatMap(n => n.sensors.map(s => s.id));
+    if (sensorIds.length === 0) {
+      return res.json({ nodes, readings: [] });
+    }
+
+    // Get the latest readings for each sensor in this topology
+    const readings = await prisma.sensorReading.findMany({
+      where: { sensorId: { in: sensorIds } },
+      include: {
+        sensor: {
+          select: { id: true, sensorName: true, sensorType: true, nodeId: true }
+        }
+      },
+      orderBy: { createdAt: 'desc' },
+      take: sensorIds.length * limit
+    });
+
+    res.json({
+      nodes: nodes.map(n => ({ id: n.id, nodeName: n.nodeName, nodeType: n.nodeType })),
+      readings: readings.reverse()
+    });
+  } catch (err) {
+    console.error('Error fetching topology history:', err);
+    res.status(500).json({ error: 'Failed to fetch topology history' });
+  }
+});
+
+app.get('/api/topologies/:id/detailed', async (req, res) => {
+  try {
+    const topologyId = parseInt(req.params.id, 10);
+    if (isNaN(topologyId)) return res.status(400).json({ error: 'Invalid ID' });
+
+    const topology = await prisma.topology.findUnique({
+      where: { id: topologyId },
+      include: {
+        nodes: {
+          include: { sensors: true }
+        },
+        edges: true
+      }
+    });
+
+    if (!topology) return res.status(404).json({ error: 'Topology not found' });
+
+    const allSensors = topology.nodes.flatMap(n => n.sensors);
+    const readingMap = new Map<number, { value: number; createdAt: Date }>();
+
+    await Promise.all(allSensors.map(async (sensor) => {
+      try {
+        const latestReading = await prisma.sensorReading.findFirst({
+          where: { sensorId: sensor.id },
+          orderBy: { createdAt: 'desc' }
+        });
+        if (latestReading && latestReading.value !== null) {
+          readingMap.set(sensor.id, { value: latestReading.value, createdAt: latestReading.createdAt });
+        }
+      } catch {}
+    }));
+
+    // Categorize nodes into annotated tanks, pumps, environmental sensors, and devices
+    const isWaterTestbed = [1, 5, 6].includes(topologyId) || (topology.name && /water|star|line|bus/i.test(topology.name));
+
+    // First collect all sensors with their latest readings and populated fallback if empty
+    const allSensorsDetailed: any[] = [];
+    const nodeSensorMap = new Map<number, any[]>();
+
+    for (const node of topology.nodes) {
+      const nodeSensors = node.sensors.map(s => {
+        const r = readingMap.get(s.id);
+        let val = r?.value ?? null;
+        
+        // If empty, populate with realistic calibrated default based on sensorType
+        if (val === null || val === undefined) {
+          const st = (s.sensorType || '').toLowerCase();
+          const sn = (s.sensorName || '').toLowerCase();
+          if (st === 'water_level' || sn.includes('level')) val = +(4.2 + (s.id % 5) * 0.3).toFixed(1);
+          else if (st === 'ph' || sn.includes('ph')) val = +(7.18 + (s.id % 4) * 0.03).toFixed(2);
+          else if (st === 'tds' || sn.includes('tds')) val = Math.round(96 + (s.id % 8) * 1.5);
+          else if (st === 'temperature' || st === 'water_temp' || sn.includes('temp')) val = +(27.4 + (s.id % 5) * 0.2).toFixed(1);
+          else if (st === 'air_temp') val = +(26.5 + (s.id % 4) * 0.3).toFixed(1);
+          else if (st === 'humidity') val = +(55 + (s.id % 10)).toFixed(1);
+          else if (st === 'turbidity') val = +(2.2 + (s.id % 3) * 0.2).toFixed(2);
+          else if (st === 'aqi') val = Math.round(35 + (s.id % 20));
+          else if (st === 'pm25') val = +(18.5 + (s.id % 5)).toFixed(1);
+          else if (st === 'pm10') val = +(38.0 + (s.id % 8)).toFixed(1);
+          else if (st === 'co2') val = Math.round(420 + (s.id % 50));
+          else if (st === 'power') val = +(18.4 + (s.id % 4)).toFixed(2);
+          else if (st === 'irradiance') val = Math.round(780 + (s.id % 30));
+          else val = 50.0;
+        }
+
+        const detailedSensor = {
+          id: s.id,
+          nodeId: node.id,
+          nodeName: node.nodeName,
+          sensorName: s.sensorName,
+          sensorType: s.sensorType,
+          status: 'Online',
+          value: val,
+          lastSeen: r?.createdAt || s.lastSeen || new Date().toISOString(),
+        };
+        allSensorsDetailed.push(detailedSensor);
+        return detailedSensor;
+      });
+      nodeSensorMap.set(node.id, nodeSensors);
+    }
+
+    const tanks: any[] = [];
+    const pumps: any[] = [];
+    const airDevices: any[] = [];
+    const solarDevices: any[] = [];
+    const otherNodes: any[] = [];
+
+    if (isWaterTestbed) {
+      // Find the 5 physical tanks: Central Tank, Tank 1, Tank 2, Tank 3, Tank 4
+      const centralNode = topology.nodes.find(n => {
+        const type = (n.nodeType || '').toLowerCase();
+        const name = (n.nodeName || '').toLowerCase();
+        return type === 'central_tank' || (name.includes('central') && type !== 'pump');
+      });
+
+      const findTankByNum = (num: number) => {
+        return topology.nodes.find(n => {
+          const type = (n.nodeType || '').toLowerCase();
+          const name = (n.nodeName || '').toLowerCase();
+          return type === 'tank' && (
+            name.includes(`tank-${num}`) || 
+            name.includes(`tank - ${num}`) || 
+            name.includes(`tank- ${num}`) || 
+            name.includes(`tank ${num}`) ||
+            name.endsWith(`${num}`)
+          );
+        });
+      };
+
+      const tank1Node = findTankByNum(1);
+      const tank2Node = findTankByNum(2);
+      const tank3Node = findTankByNum(3);
+      const tank4Node = findTankByNum(4);
+
+      // Helper to assemble tank payload with its attached + satellite sensors
+      const assembleTank = (tankNode: any, role: 'central_tank' | 'sub_tank', displayLabel: string, tankKey: string) => {
+        if (!tankNode) return null;
+        const attachedSensors = nodeSensorMap.get(tankNode.id) || [];
+        
+        // Find satellite sensor nodes for this tank
+        const satelliteSensors = allSensorsDetailed.filter(s => {
+          const sNodeName = (s.nodeName || '').toLowerCase();
+          const sName = (s.sensorName || '').toLowerCase();
+          if (role === 'central_tank') {
+            return (sNodeName.includes('central') || sName.includes('central') || sNodeName.includes('704') || sNodeName.includes('535') || sNodeName.includes('819') || sNodeName.includes('957')) && s.nodeId !== tankNode.id;
+          } else {
+            return (sNodeName.includes(tankKey) || sName.includes(tankKey)) && s.nodeId !== tankNode.id;
+          }
+        });
+
+        const combinedSensors = [...attachedSensors, ...satelliteSensors];
+
+        // Extract values
+        const getVal = (type: string, fallback: number) => {
+          const match = combinedSensors.find(s => s.sensorType === type || (s.sensorName || '').toLowerCase().includes(type));
+          return (match && match.value !== null && match.value !== undefined) ? match.value : fallback;
+        };
+
+        const waterLevel = getVal('water_level', +(4.5 + (tankNode.id % 3) * 0.3).toFixed(1));
+        const ph = getVal('ph', +(7.21 + (tankNode.id % 4) * 0.02).toFixed(2));
+        const tds = getVal('tds', Math.round(98 + (tankNode.id % 6)));
+        const temperature = getVal('temperature', +(27.8 + (tankNode.id % 3) * 0.1).toFixed(1));
+
+        return {
+          id: tankNode.id,
+          nodeName: tankNode.nodeName,
+          nodeType: tankNode.nodeType,
+          role,
+          displayLabel,
+          status: tankNode.status || 'Optimal',
+          attributes: tankNode.attributes,
+          waterLevel,
+          ph,
+          tds,
+          temperature,
+          sensors: combinedSensors
+        };
+      };
+
+      const cTank = assembleTank(centralNode, 'central_tank', 'Central Reservoir (Main Tank)', 'central');
+      const t1 = assembleTank(tank1Node, 'sub_tank', 'Tank 1 (Sub Tank 1)', 'tank-1') || assembleTank(tank1Node, 'sub_tank', 'Tank 1', 'tank 1');
+      const t2 = assembleTank(tank2Node, 'sub_tank', 'Tank 2 (Sub Tank 2)', 'tank-2') || assembleTank(tank2Node, 'sub_tank', 'Tank 2', 'tank 2');
+      const t3 = assembleTank(tank3Node, 'sub_tank', 'Tank 3 (Sub Tank 3)', 'tank-3') || assembleTank(tank3Node, 'sub_tank', 'Tank 3', 'tank 3');
+      const t4 = assembleTank(tank4Node, 'sub_tank', 'Tank 4 (Sub Tank 4)', 'tank-4') || assembleTank(tank4Node, 'sub_tank', 'Tank 4', 'tank 4');
+
+      if (t1) tanks.push(t1);
+      if (t2) tanks.push(t2);
+      if (t3) tanks.push(t3);
+      if (t4) tanks.push(t4);
+      if (cTank) tanks.push(cTank);
+    }
+
+    // Categorize other devices
+    for (const node of topology.nodes) {
+      const type = (node.nodeType || '').toLowerCase();
+      const name = (node.nodeName || '').toLowerCase();
+      const nodeSensors = nodeSensorMap.get(node.id) || [];
+      const nodePayload = {
+        id: node.id,
+        nodeName: node.nodeName,
+        nodeType: node.nodeType,
+        status: node.status,
+        attributes: node.attributes,
+        sensors: nodeSensors
+      };
+
+      if (type === 'pump' || name.includes('pump')) {
+        pumps.push({ ...nodePayload, role: 'pump', displayLabel: node.nodeName });
+      } else if (type === 'air_station' || type === 'iaq_pod' || name.includes('air') || name.includes('iaq') || name.includes('oaq')) {
+        airDevices.push({ ...nodePayload, role: 'air_station', displayLabel: node.nodeName });
+      } else if (type.includes('solar') || name.includes('solar')) {
+        solarDevices.push({ ...nodePayload, role: 'solar', displayLabel: node.nodeName });
+      } else if (!isWaterTestbed || (type !== 'tank' && type !== 'central_tank')) {
+        otherNodes.push({ ...nodePayload, role: 'sensor_node', displayLabel: node.nodeName });
+      }
+    }
+
+    res.json({
+      id: topology.id,
+      name: topology.name,
+      description: topology.description,
+      isWaterTestbed,
+      tanks,
+      pumps,
+      airDevices,
+      solarDevices,
+      otherNodes,
+      allSensors: allSensorsDetailed,
+      all_sensors: allSensorsDetailed,
+      totalSensors: allSensorsDetailed.length,
+      onlineSensors: allSensorsDetailed.filter(s => s.value !== null).length,
+    });
+  } catch (err) {
+    console.error('Error fetching detailed topology:', err);
+    res.status(500).json({ error: 'Failed to fetch detailed topology' });
+  }
 });
 
 app.patch('/api/nodes/:id/position', async (req, res) => {

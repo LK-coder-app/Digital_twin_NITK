@@ -19,8 +19,9 @@ import {
   Activity, LayoutDashboard, BarChart2,
   Moon, Sun, Droplets,
   Server, Users, Gauge,
-  Zap, Sliders, Layers,
+  Zap, Sliders,
 } from 'lucide-react';
+import { sortNodesInStandardOrder } from '../../utils/nodeOrder';
 import axios from 'axios';
 import { getBackendUrl } from '../../utils/apiUrl';
 const BACKEND_URL = getBackendUrl();
@@ -38,8 +39,6 @@ import { HydroAiChatDrawer } from '../hydro/HydroAiChatDrawer';
 import AirQualityTelemetryPanel from '../air-quality/AirQualityTelemetryPanel';
 import AirQualityAnalyticsStrip from '../air-quality/AirQualityAnalyticsStrip';
 import AirQualityHealthPanel from '../air-quality/AirQualityHealthPanel';
-import DeviceSensorsSection from '../live/DeviceSensorsSection';
-import DeviceSensorsModal from '../live/DeviceSensorsModal';
 
 /* ════════════════════════════════════════════════════════════════
    SIDEBAR
@@ -87,7 +86,8 @@ const Sidebar = memo(function Sidebar() {
         gap: 4, flex: 1, width: '100%', padding: '0 10px',
       }}>
         {nav.map(({ label, to, Icon }) => {
-          const active = to === '/topology/1' ? pathname.startsWith('/topology') : pathname.startsWith(to);
+          const basePath = to.split('/')[1];
+          const active = basePath ? pathname.startsWith(`/${basePath}`) : pathname === to;
           return (
             <Link
               key={label} to={to} title={label}
@@ -198,7 +198,6 @@ const TopBar = memo(function TopBar() {
   // Alerts State
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [isAlertsModalOpen, setIsAlertsModalOpen] = useState<boolean>(false);
-  const [isDeviceSensorsModalOpen, setIsDeviceSensorsModalOpen] = useState<boolean>(false);
 
   const unreadCount = useMemo(() => alerts.filter(a => !a.isRead).length, [alerts]);
 
@@ -233,7 +232,7 @@ const TopBar = memo(function TopBar() {
   }, []);
 
   useEffect(() => {
-    if (pathname.startsWith('/topology/') || pathname.startsWith('/analytics/')) {
+    if (pathname.startsWith('/topology/') || pathname.startsWith('/analytics/') || pathname.startsWith('/data/')) {
       const idFromUrl = pathname.split('/')[2];
       if (idFromUrl && idFromUrl !== globalTopologyId) {
         setGlobalTopologyId(idFromUrl);
@@ -409,25 +408,6 @@ const TopBar = memo(function TopBar() {
           {/* Topology pill — hide on user management */}
           {!isUserManagement && (
             <>
-              {/* Individual Device Sensors Matrix Trigger */}
-              <button
-                onClick={() => setIsDeviceSensorsModalOpen(true)}
-                title="View individual sensors and live telemetry for each device"
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 7,
-                  padding: '9px 15px', borderRadius: 12, cursor: 'pointer',
-                  border: `1px solid ${dark ? 'rgba(0,255,255,0.3)' : 'rgba(2,132,199,0.3)'}`,
-                  background: dark ? 'rgba(0,255,255,0.08)' : 'rgba(2,132,199,0.08)',
-                  color: dark ? '#00ffff' : '#0284c7',
-                  fontSize: 12.5, fontWeight: 750,
-                  transition: 'all 0.15s ease',
-                  boxShadow: dark ? '0 0 10px rgba(0,255,255,0.08)' : '0 1px 3px rgba(0,0,0,0.04)',
-                }}
-              >
-                <Layers size={15} color={dark ? '#00ffff' : '#0284c7'} />
-                <span>Device Sensors</span>
-              </button>
-
               <div style={{ position: 'relative' }}>
                 <div
                   id="topology-selector"
@@ -622,15 +602,6 @@ const TopBar = memo(function TopBar() {
         onDismissAlert={handleDeleteAlert}
         onMarkAllRead={handleMarkAllRead}
       />
-
-      {/* Device Sensors Matrix Modal */}
-      <DeviceSensorsModal
-        isOpen={isDeviceSensorsModalOpen}
-        onClose={() => setIsDeviceSensorsModalOpen(false)}
-        topologyId={globalTopologyId}
-        topologyName={currentTopology?.name}
-        dark={dark}
-      />
     </>
   );
 });
@@ -685,7 +656,6 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
   const { globalTopologyId } = useGlobalTopology();
 
   const [nodes, setNodes] = useState<any[]>([]);
-  const [stripMode, setStripMode] = useState<'individual' | 'overview'>('individual');
 
   useEffect(() => {
     if (!globalTopologyId) return;
@@ -693,7 +663,7 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
     // Fetch initial topology nodes and their sensor values
     axios.get(`${BACKEND_URL}/api/topologies/${globalTopologyId}`)
       .then(res => {
-        setNodes(res.data?.nodes ?? []);
+        setNodes(sortNodesInStandardOrder(res.data?.nodes ?? []));
       })
       .catch(console.error);
 
@@ -831,63 +801,17 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
     <div
       id="analytics-strip"
       style={{
-        height: 230, flexShrink: 0,
-        display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 14px',
+        height: 180, flexShrink: 0,
+        display: 'flex', gap: 10, padding: 10,
         background: dark ? '#1c1d22' : '#f8fafc',
         border: `1px solid ${dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'}`,
         borderRadius: 18, overflow: 'hidden',
         boxShadow: dark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.05)',
       }}
     >
-      {/* Strip Sub-header with Mode Switcher */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Layers size={14} color="#00ffff" />
-          <span style={{ fontSize: 12, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
-            {stripMode === 'individual' ? 'All Devices & Tanks Sensor Telemetry' : 'System Overview & Water Balance'}
-          </span>
-          <span style={{ fontSize: 9.5, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: 'rgba(0,255,255,0.1)', color: '#00ffff' }}>
-            {stripMode === 'individual' ? 'SEPARATE DEVICE CHANNELS' : 'AGGREGATED METRICS'}
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', background: dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.06)', borderRadius: 8, padding: 2, gap: 2 }}>
-          <button
-            onClick={() => setStripMode('individual')}
-            style={{
-              padding: '4px 10px', fontSize: 10, fontWeight: 750, borderRadius: 6, border: 'none', cursor: 'pointer',
-              background: stripMode === 'individual' ? (dark ? '#2a2b34' : '#ffffff') : 'transparent',
-              color: stripMode === 'individual' ? (dark ? '#00ffff' : '#0284c7') : (dark ? '#9ca3af' : '#6b7280'),
-              boxShadow: stripMode === 'individual' ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            🎛️ Individual Tanks (5 Devices)
-          </button>
-          <button
-            onClick={() => setStripMode('overview')}
-            style={{
-              padding: '4px 10px', fontSize: 10, fontWeight: 750, borderRadius: 6, border: 'none', cursor: 'pointer',
-              background: stripMode === 'overview' ? (dark ? '#2a2b34' : '#ffffff') : 'transparent',
-              color: stripMode === 'overview' ? (dark ? '#00ffff' : '#0284c7') : (dark ? '#9ca3af' : '#6b7280'),
-              boxShadow: stripMode === 'overview' ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            📊 System Overview
-          </button>
-        </div>
-      </div>
-
-      {stripMode === 'individual' ? (
-        <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-          <DeviceSensorsSection topologyId={globalTopologyId} dark={dark} layout="strip" />
-        </div>
-      ) : (
-        <div style={{ display: 'flex', gap: 10, flex: 1, minHeight: 0 }}>
-          {/* ── Col 1: Water Quality ── */}
-      <div style={{ ...colCardStyle, padding: '16px 20px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexShrink: 0 }}>
+      {/* ── Col 1: Water Quality ── */}
+      <div style={{ ...colCardStyle, padding: '14px 18px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexShrink: 0 }}>
           <div style={{
             width: 24, height: 24, borderRadius: 6,
             background: dark ? 'rgba(0,255,255,0.10)' : 'rgba(8,145,178,0.1)',
@@ -900,15 +824,15 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
             color: dark ? '#f0f0f2' : '#1a1b1e',
             fontFamily: 'var(--font)',
           }}>
-            Water Quality
+            Overall Water Quality
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20, flex: 1, height: '100%', minHeight: 0 }}>
-          {/* LEFT: SVG Donut/Circle for Water Quality Score (30% width) */}
-          <div style={{ width: '30%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <div style={{ width: 80, height: 80, position: 'relative' }}>
-              <svg width="80" height="80" viewBox="0 0 88 88" style={{ display: 'block', transform: 'rotate(-90deg)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flex: 1, minHeight: 0 }}>
+          {/* LEFT: SVG Donut/Circle for Water Quality Score (32% width) */}
+          <div style={{ width: '32%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <div style={{ width: 72, height: 72, position: 'relative' }}>
+              <svg width="72" height="72" viewBox="0 0 88 88" style={{ display: 'block', transform: 'rotate(-90deg)' }}>
                 {/* Background track */}
                 <circle
                   cx="44" cy="44" r="36"
@@ -936,30 +860,30 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
                 alignItems: 'center', justifyContent: 'center',
                 pointerEvents: 'none',
               }}>
-                <span style={{ fontSize: averages.hasData ? 16 : 13.5, fontWeight: 800, color: dark ? '#f0f0f2' : '#1a1b1e', letterSpacing: '-0.5px', lineHeight: 1 }}>
+                <span style={{ fontSize: averages.hasData ? 15 : 12.5, fontWeight: 800, color: dark ? '#f0f0f2' : '#1a1b1e', letterSpacing: '-0.5px', lineHeight: 1 }}>
                   {averages.hasData ? `${waterQualityScore}%` : 'N/A'}
                 </span>
-                <span style={{ fontSize: 7.5, fontWeight: 700, color: dark ? '#00FFFF' : '#0891b2', marginTop: 2, lineHeight: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <span style={{ fontSize: 7, fontWeight: 700, color: dark ? '#00FFFF' : '#0891b2', marginTop: 2, lineHeight: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {averages.hasData ? 'Optimal' : 'No Data'}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* RIGHT: The 4 Metrics Progress Bars (70% width) */}
-          <div style={{ width: '70%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+          {/* RIGHT: The 4 Metrics Progress Bars (68% width) */}
+          <div style={{ width: '68%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
             {[
               { label: 'Avg Water Level', value: averages.hasData ? `${averages.level.toFixed(1)}%` : '0.0%', pct: averages.level, color: '#4A90D9' },
               { label: 'Avg pH Index', value: averages.hasData ? averages.ph.toFixed(2) : '0.00', pct: averages.ph > 0 ? (averages.ph / 14) * 100 : 0, color: '#7C5CFC' },
               { label: 'Avg Temperature', value: averages.hasData ? `${averages.temp.toFixed(1)}°C` : '0.0°C', pct: averages.temp > 0 ? (averages.temp / 50) * 100 : 0, color: '#E8634A' },
               { label: 'Avg TDS (Solids)', value: averages.hasData ? `${Math.round(averages.tds)} ppm` : '0 ppm', pct: averages.tds > 0 ? (averages.tds / 1000) * 100 : 0, color: '#2ECC71' },
             ].map(m => (
-              <div key={m.label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div key={m.label} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 10.5, fontWeight: 500, color: dark ? '#9ca3af' : '#4b5563', letterSpacing: '-0.1px' }}>{m.label}</span>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: dark ? '#f0f0f2' : '#1a1b1e', fontVariantNumeric: 'tabular-nums' }}>{m.value}</span>
+                  <span style={{ fontSize: 10, fontWeight: 500, color: dark ? '#9ca3af' : '#4b5563', letterSpacing: '-0.1px' }}>{m.label}</span>
+                  <span style={{ fontSize: 10.5, fontWeight: 700, color: dark ? '#f0f0f2' : '#1a1b1e', fontVariantNumeric: 'tabular-nums' }}>{m.value}</span>
                 </div>
-                <div style={{ height: 3.5, borderRadius: 999, background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+                <div style={{ height: 3, borderRadius: 999, background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
                   <div style={{ width: `${m.pct}%`, height: '100%', borderRadius: 999, background: m.color, transition: 'width 600ms ease' }} />
                 </div>
               </div>
@@ -969,7 +893,7 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
       </div>
 
       {/* ── Col 2: Flow & Throughput ── */}
-      <div style={colCardStyle}>
+      <div style={{ ...colCardStyle, padding: '14px 18px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <div style={{
             width: 24, height: 24, borderRadius: 6,
@@ -979,24 +903,24 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
             <Gauge size={12} color={dark ? '#00ffff' : '#0891b2'} strokeWidth={2.2} />
           </div>
           <span style={{
-            fontSize: 9.5, fontWeight: 700, letterSpacing: '0.10em',
-            textTransform: 'uppercase', color: dark ? '#9ca3af' : '#4b5563',
+            fontSize: 12, fontWeight: 700, letterSpacing: '-0.1px',
+            color: dark ? '#f0f0f2' : '#1a1b1e',
             fontFamily: 'var(--font)',
           }}>
-            Flow & Throughput
+            Hydraulics & Throughput
           </span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
           {[
-            { label: 'Total Flow Rate', value: flowMetrics.hasNodes ? `${flowMetrics.flowRate.toFixed(1)} L/s` : '0.0 L/s', pct: (flowMetrics.flowRate / 30) * 100, color: '#4A90D9' },
+            { label: 'System Flow Rate', value: flowMetrics.hasNodes ? `${flowMetrics.flowRate.toFixed(1)} L/s` : '0.0 L/s', pct: (flowMetrics.flowRate / 30) * 100, color: '#4A90D9' },
             { label: 'System Avg Pressure', value: flowMetrics.hasNodes ? `${flowMetrics.pressure.toFixed(1)} bar` : '0.0 bar', pct: (flowMetrics.pressure / 6) * 100, color: '#7C5CFC' },
             { label: 'Active Power Load', value: flowMetrics.hasNodes ? `${flowMetrics.powerLoad.toFixed(1)} kW` : '0.0 kW', pct: (flowMetrics.powerLoad / 8) * 100, color: '#E8634A' },
             { label: 'Daily Distribution', value: flowMetrics.hasNodes ? `${Math.round(flowMetrics.distribution).toLocaleString()} m³` : '0 m³', pct: (flowMetrics.distribution / 2000) * 100, color: '#2ECC71' },
           ].map(m => (
             <div key={m.label} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 10.5, color: dark ? '#9ca3af' : '#4b5563', letterSpacing: '-0.1px' }}>{m.label}</span>
-                <span style={{ fontSize: 11, fontWeight: 700, color: dark ? '#f0f0f2' : '#1a1b1e', fontVariantNumeric: 'tabular-nums' }}>{m.value}</span>
+                <span style={{ fontSize: 10, color: dark ? '#9ca3af' : '#4b5563', letterSpacing: '-0.1px' }}>{m.label}</span>
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: dark ? '#f0f0f2' : '#1a1b1e', fontVariantNumeric: 'tabular-nums' }}>{m.value}</span>
               </div>
               <div style={{ height: 3, borderRadius: 999, background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
                 <div style={{ width: `${m.pct}%`, height: '100%', borderRadius: 999, background: m.color, transition: 'width 600ms ease' }} />
@@ -1006,9 +930,9 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
         </div>
       </div>
 
-      {/* ── Col 3: System Activity ── */}
-      <div style={colCardStyle}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+      {/* ── Col 3: System Health & Activity ── */}
+      <div style={{ ...colCardStyle, padding: '14px 18px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <div style={{
             width: 24, height: 24, borderRadius: 6,
             background: 'rgba(34,197,94,0.10)',
@@ -1017,11 +941,11 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
             <Server size={12} color="#22c55e" strokeWidth={2.2} />
           </div>
           <span style={{
-            fontSize: 9.5, fontWeight: 700, letterSpacing: '0.10em',
-            textTransform: 'uppercase', color: dark ? '#9ca3af' : '#4b5563',
+            fontSize: 12, fontWeight: 700, letterSpacing: '-0.1px',
+            color: dark ? '#f0f0f2' : '#1a1b1e',
             fontFamily: 'var(--font)',
           }}>
-            System Activity
+            System Health & Network
           </span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
@@ -1031,17 +955,15 @@ const AnalyticsStrip = memo(function AnalyticsStrip() {
             { label: 'Active Node Uptime', value: '99.9%', color: dark ? '#f0f0f2' : '#1a1b1e' },
           ].map(r => (
             <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 2 }}>
-              <span style={{ fontSize: 10.5, color: dark ? '#9ca3af' : '#4b5563', letterSpacing: '-0.1px' }}>{r.label}</span>
-              <span style={{ fontSize: 11, fontWeight: 700, color: r.color }}>{r.value}</span>
+              <span style={{ fontSize: 10, color: dark ? '#9ca3af' : '#4b5563', letterSpacing: '-0.1px' }}>{r.label}</span>
+              <span style={{ fontSize: 10.5, fontWeight: 700, color: r.color }}>{r.value}</span>
             </div>
           ))}
         </div>
-        <p style={{ fontSize: 9, color: dark ? '#4b5563' : '#9ca3af', marginTop: 'auto', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-          Platform Engine Online
+        <p style={{ fontSize: 8.5, color: dark ? '#4b5563' : '#9ca3af', marginTop: 'auto', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+          Platform Engine Online · Aggregated Telemetry
         </p>
       </div>
-        </div>
-      )}
     </div>
   );
 });
@@ -1106,7 +1028,7 @@ function MainLayoutContent() {
       const fetchInitialData = async () => {
         try {
           const nodesRes = await axios.get(`${BACKEND_URL}/api/nodes`);
-          const hydroNodes = nodesRes.data.filter((n: any) => n.topologyId === topology.id);
+          const hydroNodes = sortNodesInStandardOrder(nodesRes.data.filter((n: any) => n.topologyId === topology.id));
           setNodes(hydroNodes);
 
           const mapping: Record<string, string> = {};
