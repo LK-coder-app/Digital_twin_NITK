@@ -267,12 +267,18 @@ function getNodeSortRank(node: any): { categoryRank: number; subRank: number; na
   const name = (node.nodeName || '').toLowerCase().trim();
   const type = (node.nodeType || '').toLowerCase().trim();
 
-  const isCentral = name.includes('central') || type.includes('central') || name.includes('main');
-  const isPump = name.includes('pump') || type.includes('pump');
-  const isTank = type.includes('tank') || type.includes('source') || name.includes('tank') || name.includes('tier');
+  // Distinctly identify standalone sensors and transmitters from physical tanks/pumps
+  const isSensorOrTransmitter = 
+    type === 'ph' || type === 'tds' || type === 'temperature' || type === 'water_level' || 
+    type === 'flow' || type === 'pressure' || type.includes('sensor') || 
+    name.includes('sensor') || name.includes('ultrasonic') || name.includes('transmitter');
+
+  const isCentral = (name.includes('central') || type.includes('central') || name.includes('main')) && !isSensorOrTransmitter;
+  const isPump = (name.includes('pump') || type.includes('pump')) && !isSensorOrTransmitter;
+  const isTank = (type.includes('tank') || type.includes('source') || name.includes('tank') || name.includes('tier')) && !isCentral && !isPump && !isSensorOrTransmitter;
 
   // 1. Tank 1, 2, 3, 4 (numbered sub-tanks / tiers)
-  if (isTank && !isCentral && !isPump) {
+  if (isTank) {
     const match = name.match(/(?:tank|tier)[^\d]*(\d+)/i);
     if (match) {
       return { categoryRank: 1, subRank: parseInt(match[1], 10), name };

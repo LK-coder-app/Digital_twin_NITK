@@ -17,12 +17,18 @@ export function getNodeSortRank(node: BaseNodeLike): { categoryRank: number; sub
   const name = (node.nodeName || '').toLowerCase().trim();
   const type = ((node.nodeType || node.type) || '').toLowerCase().trim();
 
-  const isCentral = name.includes('central') || type.includes('central') || name.includes('main');
-  const isPump = name.includes('pump') || type.includes('pump');
-  const isTank = type.includes('tank') || type.includes('source') || name.includes('tank') || name.includes('tier');
+  // Distinctly identify standalone sensors and transmitters from physical tanks/pumps
+  const isSensorOrTransmitter = 
+    type === 'ph' || type === 'tds' || type === 'temperature' || type === 'water_level' || 
+    type === 'flow' || type === 'pressure' || type.includes('sensor') || 
+    name.includes('sensor') || name.includes('ultrasonic') || name.includes('transmitter');
+
+  const isCentral = (name.includes('central') || type.includes('central') || name.includes('main')) && !isSensorOrTransmitter;
+  const isPump = (name.includes('pump') || type.includes('pump')) && !isSensorOrTransmitter;
+  const isTank = (type.includes('tank') || type.includes('source') || name.includes('tank') || name.includes('tier')) && !isCentral && !isPump && !isSensorOrTransmitter;
 
   // 1. Tank 1, 2, 3, 4 (numbered sub-tanks / tiers)
-  if (isTank && !isCentral && !isPump) {
+  if (isTank) {
     const match = name.match(/(?:tank|tier)[^\d]*(\d+)/i);
     if (match) {
       return { categoryRank: 1, subRank: parseInt(match[1], 10), name };
@@ -30,7 +36,7 @@ export function getNodeSortRank(node: BaseNodeLike): { categoryRank: number; sub
     return { categoryRank: 1, subRank: 99, name };
   }
 
-  // 2. Centralized Tank (Main / Central Tank)
+  // 2. Centralized Tank (Main / Central Tank / Central Reservoir)
   if (isCentral) {
     return { categoryRank: 2, subRank: 0, name };
   }
@@ -42,7 +48,7 @@ export function getNodeSortRank(node: BaseNodeLike): { categoryRank: number; sub
     return { categoryRank: 3, subRank: num, name };
   }
 
-  // 4. Rest of the things (sensors, valves, etc.)
+  // 4. Rest of the things (sensors, valves, actuators, etc.) in clean alphanumeric order
   return { categoryRank: 4, subRank: 0, name };
 }
 
