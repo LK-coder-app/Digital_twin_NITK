@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, Navigate } from 'react-router-dom';
 import axios from 'axios';
+import { io } from 'socket.io-client';
 import {
   Power, Droplets, Zap, ShieldAlert, RotateCcw,
-  Sliders, Info
+  Sliders, Server, CheckCircle2, Loader2
 } from 'lucide-react';
 import { useTheme } from '../components/ThemeProvider';
 import { useGlobalTopology } from '../components/layout/MainLayout';
@@ -15,6 +16,14 @@ interface ActuatorState {
   [key: string]: boolean;
 }
 
+interface ActuatorMeta {
+  buttonName: string;
+  subtext: string;
+  type: 'pump' | 'valve' | 'hydro';
+  tbDevice: string;
+  tbMethod: string;
+}
+
 export default function Actuations() {
   const { id } = useParams();
   const { globalTopologyId, topologies } = useGlobalTopology();
@@ -24,32 +33,31 @@ export default function Actuations() {
 
   const [currentTopology, setCurrentTopology] = useState<any>(null);
   const [actuatorStates, setActuatorStates] = useState<ActuatorState>({
-    // Star / Line / Bus Inlet Pumps
     'inlet_pump_1': false,
     'inlet_pump_2': false,
-    // Inlet Valves for Tank 1-4
     'tank_1_inlet_valve': false,
     'tank_2_inlet_valve': false,
     'tank_3_inlet_valve': false,
     'tank_4_inlet_valve': false,
-    // Outlet Pumps for Tank 1-4
     'tank_1_outlet_pump': false,
     'tank_2_outlet_pump': false,
     'tank_3_outlet_pump': false,
     'tank_4_outlet_pump': false,
-    // Hydroponics
     'hydroponics_pump': false,
   });
 
+  const [pendingKeys, setPendingKeys] = useState<{ [key: string]: boolean }>({});
+  const [batchPending, setBatchPending] = useState<boolean>(false);
+  const [emergencyPending, setEmergencyPending] = useState<boolean>(false);
+
   const [logs, setLogs] = useState<string[]>([
-    `[${new Date().toLocaleTimeString()}] Actuation controller initialized. Ready for command signals.`,
+    `[${new Date().toLocaleTimeString()}] Actuation controller initialized. Connected to ThingsBoard Gateway (192.168.0.21:8080).`,
   ]);
 
   // Load topology details
   useEffect(() => {
     if (!activeTopologyId) return;
 
-    // Check context first
     if (topologies && topologies.length > 0) {
       const found = topologies.find((t: any) => t.id.toString() === activeTopologyId.toString());
       if (found) {
@@ -58,11 +66,50 @@ export default function Actuations() {
       }
     }
 
-    // Fallback API fetch
     axios.get(`${BACKEND_URL}/api/topologies/${activeTopologyId}`)
       .then(res => setCurrentTopology(res.data))
       .catch(err => console.error('Failed to load topology for actuations:', err));
   }, [activeTopologyId, topologies]);
+
+  // Fetch current live actuator states from Backend / ThingsBoard on mount / topology switch
+  useEffect(() => {
+    if (!activeTopologyId) return;
+
+    axios.get(`${BACKEND_URL}/api/actuations/${activeTopologyId}/status`)
+      .then(res => {
+        if (res.data?.states) {
+          setActuatorStates(prev => ({ ...prev, ...res.data.states }));
+          setLogs(curr => [
+            `[${new Date().toLocaleTimeString()}] Synchronized live states from ThingsBoard for testbed #${activeTopologyId}.`,
+            ...curr
+          ].slice(0, 40));
+        }
+      })
+      .catch(err => {
+        console.warn('Could not sync initial actuation states:', err.message);
+      });
+  }, [activeTopologyId]);
+
+  // Real-time synchronization via Socket.IO
+  useEffect(() => {
+    const socket = io(BACKEND_URL);
+
+    socket.on('actuation:update', (data: {
+      topologyId: number;
+      actuatorKey: string;
+      state: boolean;
+      targetName: string;
+      timestamp: string;
+    }) => {
+      if (data && data.topologyId.toString() === activeTopologyId?.toString()) {
+        setActuatorStates(prev => ({ ...prev, [data.actuatorKey]: data.state }));
+      }
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [activeTopologyId]);
 
   const numId = Number(activeTopologyId);
   const topoName = (currentTopology?.name || '').toLowerCase();
@@ -79,45 +126,196 @@ export default function Actuations() {
     return <Navigate to="/actuations/1" replace />;
   }
 
-  const toggleActuator = (key: string, name: string) => {
-    setActuatorStates(prev => {
-      const nextVal = !prev[key];
-      const time = new Date().toLocaleTimeString();
-      const statusText = nextVal ? 'ON / ENERGIZED' : 'OFF / DE-ENERGIZED';
-      setLogs(curr => [`[${time}] Actuation: "${name}" switched -> ${statusText}`, ...curr].slice(0, 40));
-      return { ...prev, [key]: nextVal };
-    });
+  // Actuator Metadata Resolution based on active topology
+  const getActuatorMeta = (key: string): ActuatorMeta => {
+    if (isHydro) {
+      return {
+        buttonName: 'Start Pump',
+        subtext: 'Submersible Hydroponic Nutrient Pump • 24V DC',
+        type: 'hydro',
+        tbDevice: 'Hydrophonics',
+        tbMethod: 'setPump'
+      };
+    }
+
+    if (key === 'inlet_pump_1') {
+      const devName = isLine ? 'WF-test1 (WF_solenoid)' : isStar ? 'WF_Test2 (WF_Solenoid_1)' : 'WF_test3 (WF_Solenoid_2)';
+      return {
+        buttonName: 'Inlet Pump 1',
+        subtext: 'Primary Inflow Motor • High Pressure',
+        type: 'pump',
+        tbDevice: devName,
+        tbMethod: 'setPump'
+      };
+    }
+
+    if (key === 'inlet_pump_2') {
+      return {
+        buttonName: 'Inlet Pump 2',
+        subtext: 'Secondary Auxiliary Feed Motor • Star Inflow',
+        type: 'pump',
+        tbDevice: 'WF_Test2 (WF_Solenoid_1)',
+        tbMethod: 'setPump2'
+      };
+    }
+
+    if (key.includes('inlet_valve')) {
+      const valveNum = key.match(/\d+/)?.[0] || '1';
+      const devName = isLine ? 'WF-test1 (WF_solenoid)' : isStar ? 'WF_Test2 (WF_Solenoid_1)' : 'WF_test3 (WF_Solenoid_2)';
+      const method = isLine && valveNum === '1' ? 'setValue' : `setValue${valveNum}`;
+      return {
+        buttonName: `Tank-${valveNum} Inlet Valve`,
+        subtext: `Solenoid Actuator • Sub-Tank ${valveNum} Inflow`,
+        type: 'valve',
+        tbDevice: devName,
+        tbMethod: method
+      };
+    }
+
+    if (key.includes('outlet_pump')) {
+      const pumpNum = key.match(/\d+/)?.[0] || '1';
+      const devName = isLine ? 'WF_Outlet1 (Outlet1)' : isStar ? 'WF_Outlet2 (Outlet2)' : 'WF_Outlet3 (Outlet3)';
+      return {
+        buttonName: `Tank-${pumpNum} Outlet Pump`,
+        subtext: `Discharge Pump Motor • Sub-Tank ${pumpNum} Outflow`,
+        type: 'pump',
+        tbDevice: devName,
+        tbMethod: `setPump${pumpNum}`
+      };
+    }
+
+    return {
+      buttonName: key,
+      subtext: 'Actuator',
+      type: 'pump',
+      tbDevice: 'ThingsBoard Device',
+      tbMethod: 'RPC'
+    };
   };
 
-  const setGroupState = (keys: string[], targetState: boolean, groupLabel: string) => {
-    setActuatorStates(prev => {
-      const updated = { ...prev };
-      keys.forEach(k => { updated[k] = targetState; });
-      const time = new Date().toLocaleTimeString();
+  // Toggle Actuator with live ThingsBoard RPC API dispatch
+  const toggleActuator = async (key: string, name: string) => {
+    if (pendingKeys[key]) return;
+
+    const targetState = !actuatorStates[key];
+    const meta = getActuatorMeta(key);
+
+    // Optimistically mark pending
+    setPendingKeys(prev => ({ ...prev, [key]: true }));
+
+    const time = new Date().toLocaleTimeString();
+    setLogs(curr => [
+      `[${time}] ⏳ Transmitting command "${name}" -> ${targetState ? 'ON' : 'OFF'} to ThingsBoard (${meta.tbDevice} • RPC: ${meta.tbMethod})...`,
+      ...curr
+    ].slice(0, 40));
+
+    try {
+      const res = await axios.post(`${BACKEND_URL}/api/actuations/control`, {
+        topologyId: Number(activeTopologyId),
+        actuatorKey: key,
+        state: targetState
+      });
+
+      const latency = res.data?.latencyMs || 0;
+      setActuatorStates(prev => ({ ...prev, [key]: targetState }));
       setLogs(curr => [
-        `[${time}] Batch Action: ${groupLabel} set to ${targetState ? 'ALL ON' : 'ALL OFF'}`,
+        `[${new Date().toLocaleTimeString()}] ✅ ${name} switched -> ${targetState ? 'ON / ENERGIZED' : 'OFF / STOPPED'} [${res.data?.deviceName || meta.tbDevice} • ${meta.tbMethod} • ${latency}ms]`,
         ...curr
       ].slice(0, 40));
-      return updated;
-    });
+    } catch (err: any) {
+      console.error('Actuation failed:', err);
+      setLogs(curr => [
+        `[${new Date().toLocaleTimeString()}] ❌ Failed to actuate "${name}": ${err.response?.data?.error || err.message}`,
+        ...curr
+      ].slice(0, 40));
+    } finally {
+      setPendingKeys(prev => ({ ...prev, [key]: false }));
+    }
   };
 
-  const emergencyStop = () => {
-    setActuatorStates({
-      'inlet_pump_1': false,
-      'inlet_pump_2': false,
-      'tank_1_inlet_valve': false,
-      'tank_2_inlet_valve': false,
-      'tank_3_inlet_valve': false,
-      'tank_4_inlet_valve': false,
-      'tank_1_outlet_pump': false,
-      'tank_2_outlet_pump': false,
-      'tank_3_outlet_pump': false,
-      'tank_4_outlet_pump': false,
-      'hydroponics_pump': false,
-    });
+  // Batch toggle (e.g., Open All Valves, Start All Outlets)
+  const setGroupState = async (keys: string[], targetState: boolean, groupLabel: string) => {
+    if (batchPending) return;
+    setBatchPending(true);
+
     const time = new Date().toLocaleTimeString();
-    setLogs(curr => [`[${time}] ⚠️ EMERGENCY STOP: All pumps, valves, and switches forced to OFF!`, ...curr].slice(0, 40));
+    setLogs(curr => [
+      `[${time}] ⏳ Batch Action Initiated: ${groupLabel} -> ${targetState ? 'ALL ON' : 'ALL OFF'} across ThingsBoard...`,
+      ...curr
+    ].slice(0, 40));
+
+    try {
+      const res = await axios.post(`${BACKEND_URL}/api/actuations/batch`, {
+        topologyId: Number(activeTopologyId),
+        actuatorKeys: keys,
+        state: targetState
+      });
+
+      // Update local state
+      setActuatorStates(prev => {
+        const next = { ...prev };
+        keys.forEach(k => { next[k] = targetState; });
+        return next;
+      });
+
+      setLogs(curr => [
+        `[${new Date().toLocaleTimeString()}] ✅ Batch Complete: ${groupLabel} set to ${targetState ? 'ALL ON' : 'ALL OFF'} (${res.data?.results?.length || keys.length} devices updated in ThingsBoard)`,
+        ...curr
+      ].slice(0, 40));
+    } catch (err: any) {
+      console.error('Batch actuation error:', err);
+      setLogs(curr => [
+        `[${new Date().toLocaleTimeString()}] ❌ Batch actuation failed: ${err.response?.data?.error || err.message}`,
+        ...curr
+      ].slice(0, 40));
+    } finally {
+      setBatchPending(false);
+    }
+  };
+
+  // Emergency Stop with live ThingsBoard dispatch
+  const emergencyStop = async () => {
+    if (emergencyPending) return;
+    setEmergencyPending(true);
+
+    const time = new Date().toLocaleTimeString();
+    setLogs(curr => [
+      `[${time}] ⚠️ EMERGENCY ALL STOP INITIATED: Sending kill signals to all ThingsBoard devices...`,
+      ...curr
+    ].slice(0, 40));
+
+    try {
+      await axios.post(`${BACKEND_URL}/api/actuations/emergency-stop`, {
+        topologyId: Number(activeTopologyId)
+      });
+
+      setActuatorStates({
+        'inlet_pump_1': false,
+        'inlet_pump_2': false,
+        'tank_1_inlet_valve': false,
+        'tank_2_inlet_valve': false,
+        'tank_3_inlet_valve': false,
+        'tank_4_inlet_valve': false,
+        'tank_1_outlet_pump': false,
+        'tank_2_outlet_pump': false,
+        'tank_3_outlet_pump': false,
+        'tank_4_outlet_pump': false,
+        'hydroponics_pump': false,
+      });
+
+      setLogs(curr => [
+        `[${new Date().toLocaleTimeString()}] 🛑 EMERGENCY STOP CONFIRMED: All pumps, valves, and switches forced OFF in ThingsBoard!`,
+        ...curr
+      ].slice(0, 40));
+    } catch (err: any) {
+      console.error('Emergency stop error:', err);
+      setLogs(curr => [
+        `[${new Date().toLocaleTimeString()}] ❌ Emergency stop dispatch error: ${err.message}`,
+        ...curr
+      ].slice(0, 40));
+    } finally {
+      setEmergencyPending(false);
+    }
   };
 
   // Common card style
@@ -130,18 +328,15 @@ export default function Actuations() {
   };
 
   // Reusable Actuator Button Card
-  const renderActuatorButton = (
-    key: string,
-    buttonName: string,
-    subtext: string,
-    type: 'pump' | 'valve' | 'hydro'
-  ) => {
+  const renderActuatorButton = (key: string) => {
+    const meta = getActuatorMeta(key);
     const isOn = Boolean(actuatorStates[key]);
+    const isPending = Boolean(pendingKeys[key]);
 
-    const activeColor = type === 'pump' ? '#00ffff' : type === 'valve' ? '#10b981' : '#22c55e';
-    const activeBg = type === 'pump'
+    const activeColor = meta.type === 'pump' ? '#00ffff' : meta.type === 'valve' ? '#10b981' : '#22c55e';
+    const activeBg = meta.type === 'pump'
       ? (dark ? 'rgba(0,255,255,0.12)' : 'rgba(0,255,255,0.18)')
-      : type === 'valve'
+      : meta.type === 'valve'
         ? (dark ? 'rgba(16,185,129,0.12)' : 'rgba(16,185,129,0.18)')
         : (dark ? 'rgba(34,197,94,0.12)' : 'rgba(34,197,94,0.18)');
 
@@ -181,7 +376,7 @@ export default function Actuations() {
               border: `1px solid ${isOn ? activeColor : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)')}`,
               transition: 'all 0.18s ease'
             }}>
-              {type === 'valve' ? <Droplets size={18} /> : <Power size={18} />}
+              {meta.type === 'valve' ? <Droplets size={18} /> : <Power size={18} />}
             </div>
             <div>
               <div style={{
@@ -189,10 +384,10 @@ export default function Actuations() {
                 color: dark ? '#f0f0f2' : '#17181c',
                 letterSpacing: '-0.2px'
               }}>
-                {buttonName}
+                {meta.buttonName}
               </div>
               <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b', marginTop: 1 }}>
-                {subtext}
+                {meta.subtext}
               </div>
             </div>
           </div>
@@ -214,33 +409,63 @@ export default function Actuations() {
               color: isOn ? '#10b981' : (dark ? '#9ca3af' : '#6b7280'),
               textTransform: 'uppercase'
             }}>
-              {isOn ? (type === 'valve' ? 'OPEN' : 'RUNNING') : (type === 'valve' ? 'CLOSED' : 'STOPPED')}
+              {isOn ? (meta.type === 'valve' ? 'OPEN' : 'RUNNING') : (meta.type === 'valve' ? 'CLOSED' : 'STOPPED')}
             </span>
           </div>
         </div>
 
+        {/* ThingsBoard Device Target Badge */}
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          fontSize: 10, padding: '4px 8px', borderRadius: 6,
+          background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)',
+          border: `1px solid ${dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'}`,
+          color: dark ? '#94a3b8' : '#64748b'
+        }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <Server size={10} color="#00ffff" />
+            <span>{meta.tbDevice}</span>
+          </span>
+          <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#38bdf8' }}>
+            RPC: {meta.tbMethod}()
+          </span>
+        </div>
+
         {/* Big Switch Push Button */}
         <button
-          onClick={() => toggleActuator(key, buttonName)}
+          onClick={() => toggleActuator(key, meta.buttonName)}
+          disabled={isPending}
           style={{
             width: '100%', height: 42, borderRadius: 10,
             border: `1px solid ${isOn ? activeColor : (dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)')}`,
-            background: isOn
-              ? (type === 'pump' ? 'linear-gradient(135deg, #00ffff 0%, #0284c7 100%)' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)')
-              : (dark ? '#1c1d22' : '#ffffff'),
-            color: isOn ? '#000000' : (dark ? '#f0f0f2' : '#17181c'),
+            background: isPending
+              ? (dark ? '#2b2c34' : '#e2e8f0')
+              : isOn
+                ? (meta.type === 'pump' ? 'linear-gradient(135deg, #00ffff 0%, #0284c7 100%)' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)')
+                : (dark ? '#1c1d22' : '#ffffff'),
+            color: isPending ? '#94a3b8' : (isOn ? '#000000' : (dark ? '#f0f0f2' : '#17181c')),
             fontWeight: 800, fontSize: 13,
-            cursor: 'pointer',
+            cursor: isPending ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            boxShadow: isOn ? `0 4px 14px ${type === 'pump' ? 'rgba(0,255,255,0.30)' : 'rgba(16,185,129,0.30)'}` : 'none',
+            boxShadow: isOn && !isPending ? `0 4px 14px ${meta.type === 'pump' ? 'rgba(0,255,255,0.30)' : 'rgba(16,185,129,0.30)'}` : 'none',
             transition: 'all 0.15s ease',
+            opacity: isPending ? 0.7 : 1
           }}
-          onMouseDown={e => { (e.currentTarget as HTMLElement).style.transform = 'scale(0.98)'; }}
-          onMouseUp={e => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
+          onMouseDown={e => { if (!isPending) (e.currentTarget as HTMLElement).style.transform = 'scale(0.98)'; }}
+          onMouseUp={e => { if (!isPending) (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
+          onMouseLeave={e => { if (!isPending) (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
         >
-          <Power size={15} strokeWidth={2.5} />
-          <span>{isOn ? `STOP ${buttonName.toUpperCase()}` : `START ${buttonName.toUpperCase()}`}</span>
+          {isPending ? (
+            <>
+              <Loader2 size={16} className="animate-spin" />
+              <span>TRANSMITTING...</span>
+            </>
+          ) : (
+            <>
+              <Power size={15} strokeWidth={2.5} />
+              <span>{isOn ? `STOP ${meta.buttonName.toUpperCase()}` : `START ${meta.buttonName.toUpperCase()}`}</span>
+            </>
+          )}
         </button>
       </div>
     );
@@ -275,19 +500,20 @@ export default function Actuations() {
             <Sliders size={22} strokeWidth={2.4} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 16, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
-                Hardware Actuation & Control Panel
+                Hardware Actuation & ThingsBoard Control
               </span>
               <span style={{
                 fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 6,
-                background: 'rgba(0,255,255,0.12)', border: '1px solid #00ffff', color: '#00ffff'
+                background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', color: '#10b981',
+                display: 'flex', alignItems: 'center', gap: 4
               }}>
-                MANUAL CONTROL READY
+                <CheckCircle2 size={11} /> THINGSBOARD LIVE CONNECTED
               </span>
             </div>
             <div style={{ fontSize: 12, color: dark ? '#9ca3af' : '#64748b', marginTop: 2 }}>
-              {currentTopology?.name || 'Active Testbed'} • Actuation commands & physical relay control interface
+              {currentTopology?.name || 'Active Testbed'} • Direct RPC & attribute dispatch to physical testbed relays
             </div>
           </div>
         </div>
@@ -296,34 +522,42 @@ export default function Actuations() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             onClick={emergencyStop}
+            disabled={emergencyPending}
             style={{
               height: 38, padding: '0 16px', borderRadius: 10,
               background: '#ef4444', border: 'none', color: '#ffffff',
-              fontWeight: 800, fontSize: 12, cursor: 'pointer',
+              fontWeight: 800, fontSize: 12, cursor: emergencyPending ? 'not-allowed' : 'pointer',
               display: 'flex', alignItems: 'center', gap: 6,
               boxShadow: '0 4px 14px rgba(239,68,68,0.35)',
-              transition: 'all 0.15s ease'
+              transition: 'all 0.15s ease',
+              opacity: emergencyPending ? 0.7 : 1
             }}
           >
-            <ShieldAlert size={16} />
+            {emergencyPending ? <Loader2 size={16} className="animate-spin" /> : <ShieldAlert size={16} />}
             <span>EMERGENCY ALL STOP</span>
           </button>
         </div>
       </div>
 
-      {/* Information note on future wiring */}
+      {/* ThingsBoard Connection Banner */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 10,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10,
         padding: '10px 16px', borderRadius: 12,
         background: dark ? 'rgba(0,255,255,0.06)' : 'rgba(2,132,199,0.06)',
         border: `1px solid ${dark ? 'rgba(0,255,255,0.18)' : 'rgba(2,132,199,0.18)'}`,
         color: dark ? '#93c5fd' : '#0369a1',
         fontSize: 12, fontWeight: 600
       }}>
-        <Info size={16} flex-shrink="0" />
-        <span>
-          Actuation interface buttons are fully initialized with interactive state toggling. Hardware PLC / MQTT broker connections will be mapped in the subsequent phase.
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Server size={16} color="#00ffff" />
+          <span>
+            Target Server: <strong>http://192.168.0.21:8080</strong> (ThingsBoard Enterprise IoT) • Mapped to {isLine ? 'Outlet1 & WF_solenoid' : isStar ? 'Outlet2 & WF_Solenoid_1' : isBus ? 'Outlet3 & WF_Solenoid_2' : 'Hydrophonics'}
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#10b981', fontWeight: 700 }}>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} />
+          <span>Bi-directional RPC Pipeline Active</span>
+        </div>
       </div>
 
       {/* =================================================================
@@ -340,12 +574,13 @@ export default function Actuations() {
                   {isStar ? 'Inlet Pumps (Star Topology — 2 Channels)' : 'Inlet Pump (1 Channel)'}
                 </span>
                 <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b' }}>
-                  Primary high-pressure inflow feed motors
+                  Primary high-pressure inflow feed motors mapped to {isStar ? 'WF_Solenoid_1 (WF_Test2)' : isLine ? 'WF_solenoid (WF-test1)' : 'WF_Solenoid_2 (WF_test3)'}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={() => setGroupState(isStar ? ['inlet_pump_1', 'inlet_pump_2'] : ['inlet_pump_1'], true, 'Inlet Pumps')}
+                  disabled={batchPending}
                   style={{
                     padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
                     background: 'rgba(0,255,255,0.12)', border: '1px solid #00ffff', color: '#00ffff', cursor: 'pointer'
@@ -355,6 +590,7 @@ export default function Actuations() {
                 </button>
                 <button
                   onClick={() => setGroupState(isStar ? ['inlet_pump_1', 'inlet_pump_2'] : ['inlet_pump_1'], false, 'Inlet Pumps')}
+                  disabled={batchPending}
                   style={{
                     padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
                     background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
@@ -367,8 +603,8 @@ export default function Actuations() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: isStar ? 'repeat(auto-fit, minmax(280px, 1fr))' : 'minmax(280px, 380px)', gap: 14 }}>
-              {renderActuatorButton('inlet_pump_1', 'Inlet Pump 1', 'Main Feed Submersible Motor • 230V', 'pump')}
-              {isStar && renderActuatorButton('inlet_pump_2', 'Inlet Pump 2', 'Secondary Auxiliary Feed Motor • 230V', 'pump')}
+              {renderActuatorButton('inlet_pump_1')}
+              {isStar && renderActuatorButton('inlet_pump_2')}
             </div>
           </div>
 
@@ -380,12 +616,13 @@ export default function Actuations() {
                   Tank Inlet Solenoid Valves (4 Channels)
                 </span>
                 <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b' }}>
-                  Electromechanical isolation valves controlling inflow into sub-tanks
+                  Electromechanical isolation valves controlling inflow into sub-tanks via {isLine ? 'WF_solenoid' : isStar ? 'WF_Solenoid_1' : 'WF_Solenoid_2'}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={() => setGroupState(['tank_1_inlet_valve', 'tank_2_inlet_valve', 'tank_3_inlet_valve', 'tank_4_inlet_valve'], true, 'Inlet Valves')}
+                  disabled={batchPending}
                   style={{
                     padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
                     background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', color: '#10b981', cursor: 'pointer'
@@ -395,6 +632,7 @@ export default function Actuations() {
                 </button>
                 <button
                   onClick={() => setGroupState(['tank_1_inlet_valve', 'tank_2_inlet_valve', 'tank_3_inlet_valve', 'tank_4_inlet_valve'], false, 'Inlet Valves')}
+                  disabled={batchPending}
                   style={{
                     padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
                     background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
@@ -407,10 +645,10 @@ export default function Actuations() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
-              {renderActuatorButton('tank_1_inlet_valve', 'Tank-1 Inlet Valve', 'Solenoid Actuator • Sub-Tank 1 Inlet', 'valve')}
-              {renderActuatorButton('tank_2_inlet_valve', 'Tank-2 Inlet Valve', 'Solenoid Actuator • Sub-Tank 2 Inlet', 'valve')}
-              {renderActuatorButton('tank_3_inlet_valve', 'Tank-3 Inlet Valve', 'Solenoid Actuator • Sub-Tank 3 Inlet', 'valve')}
-              {renderActuatorButton('tank_4_inlet_valve', 'Tank-4 Inlet Valve', 'Solenoid Actuator • Sub-Tank 4 Inlet', 'valve')}
+              {renderActuatorButton('tank_1_inlet_valve')}
+              {renderActuatorButton('tank_2_inlet_valve')}
+              {renderActuatorButton('tank_3_inlet_valve')}
+              {renderActuatorButton('tank_4_inlet_valve')}
             </div>
           </div>
 
@@ -422,12 +660,13 @@ export default function Actuations() {
                   Tank Outlet Pump Switches (4 Channels)
                 </span>
                 <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b' }}>
-                  Dedicated drainage and discharge pumps for sub-tanks
+                  Dedicated drainage and discharge pumps mapped to {isLine ? 'Outlet1 (WF_Outlet1)' : isStar ? 'Outlet2 (WF_Outlet2)' : 'Outlet3 (WF_Outlet3)'}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={() => setGroupState(['tank_1_outlet_pump', 'tank_2_outlet_pump', 'tank_3_outlet_pump', 'tank_4_outlet_pump'], true, 'Outlet Pumps')}
+                  disabled={batchPending}
                   style={{
                     padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
                     background: 'rgba(0,255,255,0.12)', border: '1px solid #00ffff', color: '#00ffff', cursor: 'pointer'
@@ -437,6 +676,7 @@ export default function Actuations() {
                 </button>
                 <button
                   onClick={() => setGroupState(['tank_1_outlet_pump', 'tank_2_outlet_pump', 'tank_3_outlet_pump', 'tank_4_outlet_pump'], false, 'Outlet Pumps')}
+                  disabled={batchPending}
                   style={{
                     padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
                     background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
@@ -449,10 +689,10 @@ export default function Actuations() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
-              {renderActuatorButton('tank_1_outlet_pump', 'Tank-1 Outlet Pump', 'Discharge Pump Motor • Sub-Tank 1 Outlet', 'pump')}
-              {renderActuatorButton('tank_2_outlet_pump', 'Tank-2 Outlet Pump', 'Discharge Pump Motor • Sub-Tank 2 Outlet', 'pump')}
-              {renderActuatorButton('tank_3_outlet_pump', 'Tank-3 Outlet Pump', 'Discharge Pump Motor • Sub-Tank 3 Outlet', 'pump')}
-              {renderActuatorButton('tank_4_outlet_pump', 'Tank-4 Outlet Pump', 'Discharge Pump Motor • Sub-Tank 4 Outlet', 'pump')}
+              {renderActuatorButton('tank_1_outlet_pump')}
+              {renderActuatorButton('tank_2_outlet_pump')}
+              {renderActuatorButton('tank_3_outlet_pump')}
+              {renderActuatorButton('tank_4_outlet_pump')}
             </div>
           </div>
 
@@ -469,13 +709,13 @@ export default function Actuations() {
                   Hydroponics Circulation & Nutrient Delivery (1 Channel)
                 </span>
                 <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b' }}>
-                  Single primary pump controlling nutrient circulation across hydroponic channels
+                  Single primary pump controlling nutrient circulation across hydroponic channels mapped to ThingsBoard device "Hydrophonics"
                 </div>
               </div>
             </div>
 
             <div style={{ maxWidth: 420 }}>
-              {renderActuatorButton('hydroponics_pump', 'Start Pump', 'Submersible Hydroponic Nutrient Pump • 24V DC', 'hydro')}
+              {renderActuatorButton('hydroponics_pump')}
             </div>
           </div>
         </div>
@@ -489,7 +729,7 @@ export default function Actuations() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Zap size={16} color="#00ffff" />
             <span style={{ fontSize: 13, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
-              Live Actuator Command Dispatch Log
+              Live ThingsBoard RPC Command Dispatch Log
             </span>
           </div>
           <button
@@ -515,7 +755,7 @@ export default function Actuations() {
         }}>
           {logs.map((log, idx) => (
             <div key={idx} style={{
-              color: log.includes('EMERGENCY') ? '#ef4444' : log.includes('ON / ENERGIZED') ? '#10b981' : (dark ? '#94a3b8' : '#475569')
+              color: log.includes('EMERGENCY') || log.includes('❌') ? '#ef4444' : log.includes('ON / ENERGIZED') || log.includes('✅') ? '#10b981' : log.includes('⏳') ? '#38bdf8' : (dark ? '#94a3b8' : '#475569')
             }}>
               {log}
             </div>

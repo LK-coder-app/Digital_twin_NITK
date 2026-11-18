@@ -18,6 +18,8 @@ import { hydroTwinEngine } from './services/hydro-twin.service';
 import { hydroAlertEngine } from './services/hydro-alert.service';
 import hydroAiRoutes from './routes/hydro-ai.routes';
 import hydroCvRoutes from './routes/hydro-cv.routes';
+import actuationRoutes from './routes/actuation.routes';
+import { thingsboardActuationService } from './services/thingsboard-actuation.service';
 import { hydroCameraCvService } from './services/hydro-camera-cv.service';
 import { LineCoordinatorAgent } from './agents/Line-Coordinator.agent';
 import { BusCoordinatorAgent } from './agents/Bus-Coordinator.agent';
@@ -131,6 +133,7 @@ app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/hydro/ai', hydroAiRoutes);
 app.use('/api/hydro', hydroCvRoutes);
+app.use('/api/actuations', actuationRoutes);
 
 // Testbed APIs directly querying Digital_twin."Testbeds" table
 app.get('/api/testbeds', async (req, res) => {
@@ -1226,6 +1229,7 @@ httpServer.listen(PORT, () => {
   twinEngine.setSocketServer(io);
   twinEngine.initDbMapping();
   alertEngine.setSocketServer(io);
+  thingsboardActuationService.setSocketServer(io);
 
   // MQTT Broker Setup
   const { Aedes } = require('aedes');
