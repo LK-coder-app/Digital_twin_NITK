@@ -27,6 +27,7 @@ class DigitalTwinEngine {
 
   private io: Server | null = null;
   private dbMappingInitialized = false;
+  private lastSavedReadings: Map<number, number> = new Map();
 
   public setSocketServer(io: Server) {
     this.io = io;
@@ -73,6 +74,7 @@ class DigitalTwinEngine {
             orderBy: { id: 'desc' }
           });
           if (latestReading) {
+            this.lastSavedReadings.set(sensor.id, new Date(latestReading.createdAt).getTime());
             if (sensor.sensorType === 'water_level') wl = latestReading.value;
             if (sensor.sensorType === 'ph') ph = latestReading.value;
             if (sensor.sensorType === 'tds') tds = latestReading.value;
@@ -224,7 +226,7 @@ class DigitalTwinEngine {
         alertEngine.triggerAlert(state.dbNodeId, slug, currentStatus, `System status transitioned to ${currentStatus} due to sensor anomalies.`);
       }
 
-      // Insert sensor readings for every packet
+      // Insert sensor readings (throttled to once per 1 hour)
       if (payload.waterLevel !== undefined && state.dbSensors) {
         const sensorValues = {
           'water_level': payload.waterLevel,
@@ -233,6 +235,8 @@ class DigitalTwinEngine {
           'temperature': payload.temperature
         };
 
+        const ONE_HOUR_MS = 60 * 60 * 1000;
+        const nowMs = state.lastUpdated ? new Date(state.lastUpdated).getTime() : Date.now();
         const readingsToInsert = [];
         const sensorUpdates = [];
         
@@ -251,11 +255,16 @@ class DigitalTwinEngine {
               })
             );
 
-            readingsToInsert.push({
-              sensorId: dbSensor.id,
-              value: sValue,
-              createdAt: state.lastUpdated
-            });
+            // Save to database only if 1 hour has elapsed since last saved reading for this sensor
+            const lastSaved = this.lastSavedReadings.get(dbSensor.id) || 0;
+            if (nowMs - lastSaved >= ONE_HOUR_MS) {
+              readingsToInsert.push({
+                sensorId: dbSensor.id,
+                value: sValue,
+                createdAt: state.lastUpdated || new Date()
+              });
+              this.lastSavedReadings.set(dbSensor.id, nowMs);
+            }
           }
         }
 

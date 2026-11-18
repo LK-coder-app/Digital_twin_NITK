@@ -29,6 +29,7 @@ class HydroDigitalTwinEngine {
 
   private io: Server | null = null;
   private dbMappingInitialized = false;
+  private lastSavedReadings: Map<number, number> = new Map();
 
   public setSocketServer(io: Server) {
     this.io = io;
@@ -69,6 +70,17 @@ class HydroDigitalTwinEngine {
         this.state[slug].dbNodeId = dbNode.id;
         this.state[slug].status = dbNode.status;
         this.state[slug].dbSensors = dbNode.sensors;
+        if (dbNode.sensors) {
+          for (const s of dbNode.sensors) {
+            const latest = await prisma.sensorReading.findFirst({
+              where: { sensorId: s.id },
+              orderBy: { id: 'desc' }
+            });
+            if (latest) {
+              this.lastSavedReadings.set(s.id, new Date(latest.createdAt).getTime());
+            }
+          }
+        }
       }
     }
     
@@ -174,8 +186,10 @@ class HydroDigitalTwinEngine {
       const telemetryFields = ['ph', 'tds', 'turbidity', 'water_temp', 'air_temp', 'light_intensity'] as const;
       const hasTelemetry = telemetryFields.some(field => payload[field] !== undefined);
 
-      // Insert sensor readings for every packet
+      // Insert sensor readings (throttled to once per 1 hour)
       if (hasTelemetry && state.dbSensors) {
+        const ONE_HOUR_MS = 60 * 60 * 1000;
+        const nowMs = Date.now();
         const readingsToInsert = [];
         const sensorUpdates = [];
         
@@ -196,11 +210,15 @@ class HydroDigitalTwinEngine {
                 })
               );
 
-              readingsToInsert.push({
-                sensorId: dbSensor.id,
-                value: Number(sValue),
-                createdAt: new Date()
-              });
+              const lastSaved = this.lastSavedReadings.get(dbSensor.id) || 0;
+              if (nowMs - lastSaved >= ONE_HOUR_MS) {
+                readingsToInsert.push({
+                  sensorId: dbSensor.id,
+                  value: Number(sValue),
+                  createdAt: new Date(nowMs)
+                });
+                this.lastSavedReadings.set(dbSensor.id, nowMs);
+              }
             }
           }
         }

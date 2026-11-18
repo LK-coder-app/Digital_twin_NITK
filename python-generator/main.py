@@ -120,6 +120,9 @@ class StarTopologySimulator:
         # sensor_map: node_id -> { sensor_type: sensor_id }
         self.sensor_map = {}
 
+        # Timestamp map: sensor_id -> last_saved_timestamp (for 1-hour interval DB storage)
+        self.last_saved_time = {}
+
         # Live physics state per node
         self.state = {}
 
@@ -331,6 +334,7 @@ class StarTopologySimulator:
 
     def write_to_db(self):
         now = datetime.now(dt.timezone.utc)
+        now_ts = now.timestamp()
         cur = self.conn.cursor()
 
         readings_to_insert = []
@@ -352,7 +356,11 @@ class StarTopologySimulator:
                 status = evaluate_sensor(stype, value)
                 sensor_statuses.append(status)
 
-                readings_to_insert.append((sensor_id, round(value, 4), now))
+                # Store sensor readings in database once every 1 hour (3600 seconds)
+                last_time = self.last_saved_time.get(sensor_id, 0)
+                if (now_ts - last_time) >= 3600:
+                    readings_to_insert.append((sensor_id, round(value, 4), now))
+                    self.last_saved_time[sensor_id] = now_ts
 
                 cur.execute(
                     "UPDATE sensors SET status = %s, last_seen = %s WHERE id = %s",

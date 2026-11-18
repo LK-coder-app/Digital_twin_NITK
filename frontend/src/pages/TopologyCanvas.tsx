@@ -1659,6 +1659,10 @@ export const evaluateEdgeFlow = (edge: any, allEdges: any[], allNodes: any[]): b
 export default function TopologyCanvas() {
   const { id } = useParams();
   const [nodes, setNodes, onNodesChange] = useNodesState<any>([]);
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+  const topIdRef = useRef(id);
+  topIdRef.current = id;
   const { topologies } = useGlobalTopology();
   const matchedTopology = topologies.find(t => t.id.toString() === id);
   const [topologyName, setTopologyName] = useState<string>('');
@@ -1861,12 +1865,13 @@ export default function TopologyCanvas() {
 
     // Trigger ThingsBoard actuation
     try {
-      const targetNode = nodes.find(n => n.id === pumpNodeId);
+      const targetNode = nodesRef.current.find(n => n.id === pumpNodeId);
       const nodeName = (targetNode?.data?.nodeName || targetNode?.data?.label || '').toLowerCase();
       const actuatorKey = nodeName.includes('2') ? 'inlet_pump_2' : 'inlet_pump_1';
-      if (id) {
+      const curTopId = topIdRef.current;
+      if (curTopId) {
         axios.post(`${BACKEND_URL}/api/actuations/control`, {
-          topologyId: Number(id),
+          topologyId: Number(curTopId),
           actuatorKey,
           state: nextPumpOn
         }).catch(err => console.warn('ThingsBoard actuation dispatch notice:', err.message));
@@ -1874,13 +1879,13 @@ export default function TopologyCanvas() {
     } catch (e) {
       console.warn('ThingsBoard trigger error:', e);
     }
-  }, [setNodes, setSelectedNode, nodes, id]);
+  }, [setNodes, setSelectedNode]);
 
   /* ── Pump/Tank Switch Move/Resize Helper ──────────────────── */
-  const handleSwitchTransformEnd = useCallback((id: string, x: number, y: number, scale: number, switchType?: 'inlet' | 'outlet') => {
+  const handleSwitchTransformEnd = useCallback((nodeId: string, x: number, y: number, scale: number, switchType?: 'inlet' | 'outlet') => {
     setNodes((nds) => {
       const updatedNodes = nds.map((n) => {
-        if (n.id === id) {
+        if (n.id === nodeId) {
           if (switchType === 'inlet') {
             return {
               ...n,
@@ -1916,9 +1921,9 @@ export default function TopologyCanvas() {
         return n;
       });
 
-      const updatedNode = updatedNodes.find((n) => n.id === id);
+      const updatedNode = updatedNodes.find((n) => n.id === nodeId);
       if (updatedNode) {
-        axios.patch(`${BACKEND_URL}/api/nodes/${id}`, {
+        axios.patch(`${BACKEND_URL}/api/nodes/${nodeId}`, {
           attributes: {
             ...updatedNode.data
           }
@@ -1930,17 +1935,17 @@ export default function TopologyCanvas() {
 
 
   /* ── Tank Valve ON/OFF Helper ──────────────────────── */
-  const handleToggleTankValve = useCallback((id: string, valveType: 'inlet' | 'outlet', newVal: boolean) => {
+  const handleToggleTankValve = useCallback((nodeId: string, valveType: 'inlet' | 'outlet', newVal: boolean) => {
     setNodes((nds) => {
       const updatedNodes = nds.map((n) => {
-        if (n.id === id) {
+        if (n.id === nodeId) {
           const updatedData = {
             ...n.data,
             [valveType === 'inlet' ? 'inletValveOn' : 'outletValveOn']: newVal,
           };
 
           // Send to node's attributes column
-          axios.patch(`${BACKEND_URL}/api/nodes/${id}`, {
+          axios.patch(`${BACKEND_URL}/api/nodes/${nodeId}`, {
             attributes: {
               inletValveOn: updatedData.inletValveOn,
               outletValveOn: updatedData.outletValveOn,
@@ -1957,9 +1962,10 @@ export default function TopologyCanvas() {
             const nodeName = (n.data?.nodeName || n.data?.label || '').toLowerCase();
             const tankNum = nodeName.match(/\d+/)?.[0] || '1';
             const actuatorKey = valveType === 'inlet' ? `tank_${tankNum}_inlet_valve` : `tank_${tankNum}_outlet_pump`;
-            if (id) {
+            const curTopId = topIdRef.current;
+            if (curTopId) {
               axios.post(`${BACKEND_URL}/api/actuations/control`, {
-                topologyId: Number(id),
+                topologyId: Number(curTopId),
                 actuatorKey,
                 state: newVal
               }).catch(err => console.warn('ThingsBoard actuation dispatch notice:', err.message));
@@ -1974,7 +1980,7 @@ export default function TopologyCanvas() {
       });
       return updatedNodes;
     });
-  }, [setNodes, id]);
+  }, [setNodes]);
 
   /* ── Switch Magnetic Wire Connection Helper ──────────────────── */
   const handleConnectSwitchToPump = useCallback((switchId: string, targetPumpId: string) => {
@@ -1992,16 +1998,16 @@ export default function TopologyCanvas() {
         return n;
       });
 
-      axios.patch(`${BACKEND_URL}/api/nodes/${id}`, { attributes: { targetPumpId } }).catch(console.error);
+      axios.patch(`${BACKEND_URL}/api/nodes/${switchId}`, { attributes: { targetPumpId } }).catch(console.error);
       return updatedNodes;
     });
   }, [setNodes]);
 
   /* ── Hide Embedded Pump Switch Helper ──────────────────────── */
-  const handleHidePumpSwitch = useCallback((id: string) => {
+  const handleHidePumpSwitch = useCallback((pumpId: string) => {
     setNodes((nds) => {
       const updatedNodes = nds.map((n) => {
-        if (n.id === id) {
+        if (n.id === pumpId) {
           return {
             ...n,
             data: {
@@ -2013,16 +2019,16 @@ export default function TopologyCanvas() {
         return n;
       });
 
-      axios.patch(`${BACKEND_URL}/api/nodes/${id}`, { attributes: { hideSwitch: true } }).catch(console.error);
+      axios.patch(`${BACKEND_URL}/api/nodes/${pumpId}`, { attributes: { hideSwitch: true } }).catch(console.error);
       return updatedNodes;
     });
   }, [setNodes]);
 
   /* ── Hide Embedded Tank Switch Helper ──────────────────────── */
-  const handleHideTankSwitch = useCallback((id: string, valveType: 'inlet' | 'outlet') => {
+  const handleHideTankSwitch = useCallback((tankId: string, valveType: 'inlet' | 'outlet') => {
     setNodes((nds) => {
       const updatedNodes = nds.map((n) => {
-        if (n.id === id) {
+        if (n.id === tankId) {
           return {
             ...n,
             data: {
@@ -2034,7 +2040,7 @@ export default function TopologyCanvas() {
         return n;
       });
 
-      axios.patch(`${BACKEND_URL}/api/nodes/${id}`, {
+      axios.patch(`${BACKEND_URL}/api/nodes/${tankId}`, {
         attributes: { [valveType === 'inlet' ? 'inletHideSwitch' : 'outletHideSwitch']: true }
       }).catch(console.error);
       return updatedNodes;
@@ -2042,17 +2048,17 @@ export default function TopologyCanvas() {
   }, [setNodes]);
 
   /* ── Delete Node Helper ──────────────────────────────── */
-  const handleDeleteNode = useCallback(async (id: string) => {
+  const handleDeleteNode = useCallback(async (delNodeId: string) => {
     try {
-      await axios.delete(`${BACKEND_URL}/api/nodes/${id}`);
+      await axios.delete(`${BACKEND_URL}/api/nodes/${delNodeId}`);
     } catch (e) {
       console.warn('Backend delete node notice:', e);
     } finally {
       setNodes((nds) => {
-        const remaining = nds.filter((n) => n.id !== id);
+        const remaining = nds.filter((n) => n.id !== delNodeId);
         return remaining;
       });
-      setEdges((eds) => eds.filter((e) => e.source !== id && e.target !== id));
+      setEdges((eds) => eds.filter((e) => e.source !== delNodeId && e.target !== delNodeId));
     }
   }, [setNodes, setEdges]);
 
