@@ -268,6 +268,8 @@ export class ThingsBoardActuationService {
   private currentStates: Map<string, boolean> = new Map();
 
   private heartbeatInterval: NodeJS.Timeout | null = null;
+  private isListening: boolean = false;
+  private abortController: AbortController = new AbortController();
 
   constructor() {
     this.tbHost = process.env.THINGSBOARD_HOST || 'http://192.168.0.21:8080';
@@ -276,6 +278,9 @@ export class ThingsBoardActuationService {
 
     // Start background ThingsBoard device heartbeat to keep all devices online
     this.startHeartbeat();
+
+    // Start real-time bidirectional RPC listeners for all 7 ThingsBoard devices
+    this.startRpcListeners();
   }
 
   /**
@@ -323,6 +328,162 @@ export class ThingsBoardActuationService {
       }
     } catch (e: any) {
       console.warn('[ThingsBoard Actuation] Heartbeat notice:', e.message);
+    }
+  }
+
+  /**
+   * Start inbound RPC long-poll listeners for all 7 ThingsBoard devices
+   */
+  public startRpcListeners() {
+    if (this.isListening) return;
+    this.isListening = true;
+    this.abortController = new AbortController();
+
+    const allDevs = Object.values(TB_DEVICES);
+    for (const dev of allDevs) {
+      this.listenDeviceRpc(dev);
+    }
+    console.log(`[ThingsBoard Actuation] Active bidirectional RPC bridge started for all ${allDevs.length} testbed devices.`);
+  }
+
+  public stopRpcListeners() {
+    this.isListening = false;
+    this.abortController.abort();
+  }
+
+  /**
+   * Continuous RPC listener for a specific ThingsBoard device
+   */
+  private async listenDeviceRpc(device: DeviceMapping) {
+    while (this.isListening) {
+      try {
+        const response = await fetch(`${this.tbHost}/api/v1/${device.deviceToken}/rpc?timeout=15000`, {
+          signal: this.abortController.signal
+        });
+
+        if (response.status === 200) {
+          const rpc = await response.json() as { id: number | string; method: string; params: any };
+          console.log(`[ThingsBoard Inbound RPC] Device: ${device.name} | Method: ${rpc.method} | ID: ${rpc.id}`);
+
+          // 1. Immediately acknowledge ThingsBoard so dashboard button doesn't time out (<50ms)
+          await fetch(`${this.tbHost}/api/v1/${device.deviceToken}/rpc/${rpc.id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              success: true,
+              method: rpc.method,
+              params: rpc.params,
+              acknowledgedAt: Date.now()
+            })
+          }).catch(err => console.error(`[ThingsBoard RPC Resp Err ${device.name}]:`, err.message));
+
+          // 2. Process actuation and synchronize Digital Twin & ThingsBoard attributes
+          await this.handleInboundRpc(device, rpc.method, rpc.params);
+        } else if (response.status === 408) {
+          // Normal long-poll timeout, loop immediately continues
+        } else {
+          await new Promise(r => setTimeout(r, 2000));
+        }
+      } catch (err: any) {
+        if (!this.isListening || err.name === 'AbortError') break;
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+  }
+
+  /**
+   * Handle incoming RPC from ThingsBoard dashboard click, update Digital Twin & ThingsBoard attributes
+   */
+  public async handleInboundRpc(device: DeviceMapping, method: string, params: any) {
+    try {
+      // Boolean state requested by user
+      const state = params === true || params === 1 || params === 'true' || params === '1' || params === 'ON' || params === 'on';
+
+      // Find matching topology and actuator
+      let matchedTopoId: number | null = null;
+      let matchedKey: string | null = null;
+      let matchedTarget: ActuationTarget | null = null;
+
+      for (const [topoStr, mapping] of Object.entries(ACTUATOR_MAPPINGS)) {
+        const topoId = Number(topoStr);
+        for (const [key, target] of Object.entries(mapping)) {
+          if (target.device.deviceId === device.deviceId) {
+            // Check method match or aliases (setValue <-> setValue1, setPump <-> setPump1)
+            const isMatch = target.rpcMethod === method ||
+              (target.rpcMethod === 'setValue' && method === 'setValue1') ||
+              (target.rpcMethod === 'setValue1' && method === 'setValue') ||
+              (target.rpcMethod === 'setPump' && method === 'setPump1' && target.type === 'pump');
+            if (isMatch) {
+              matchedTopoId = topoId;
+              matchedKey = key;
+              matchedTarget = target;
+              break;
+            }
+          }
+        }
+        if (matchedTarget) break;
+      }
+
+      const now = Date.now();
+      const attrBody: Record<string, any> = {
+        [method]: state,
+        last_updated_at: new Date().toISOString()
+      };
+      if (matchedKey) {
+        attrBody[matchedKey] = state;
+      }
+
+      // 1. Update in-memory state
+      if (matchedTopoId !== null && matchedKey !== null) {
+        this.currentStates.set(`${matchedTopoId}:${matchedKey}`, state);
+      }
+
+      // 2. Persist updated attribute on ThingsBoard (Server & Shared scopes)
+      const token = await this.getAuthToken().catch(() => null);
+      if (token) {
+        fetch(`${this.tbHost}/api/plugins/telemetry/DEVICE/${device.deviceId}/SERVER_SCOPE`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ ...attrBody, active: true, lastActivityTime: now })
+        }).catch(() => {});
+
+        fetch(`${this.tbHost}/api/plugins/telemetry/DEVICE/${device.deviceId}/SHARED_SCOPE`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(attrBody)
+        }).catch(() => {});
+      }
+
+      // 3. Post telemetry for historical tracking
+      fetch(`${this.tbHost}/api/v1/${device.deviceToken}/telemetry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [method]: state ? 1 : 0, ...(matchedKey ? { [matchedKey]: state ? 1 : 0 } : {}) })
+      }).catch(() => {});
+
+      // 4. Emit real-time event to Digital Twin frontend via Socket.IO
+      if (this.io && matchedTopoId !== null && matchedKey !== null && matchedTarget !== null) {
+        this.io.emit('actuation:update', {
+          topologyId: matchedTopoId,
+          actuatorKey: matchedKey,
+          state,
+          targetName: matchedTarget.name,
+          deviceName: device.name,
+          source: 'thingsboard',
+          hardwareConnected: true,
+          timestamp: new Date().toISOString()
+        });
+      }
+
+      console.log(`[ThingsBoard Sync] Successfully handled RPC [${method}] on [${device.name}] -> ${state ? 'ON' : 'OFF'}${matchedKey ? ` (Mapped to ${matchedKey})` : ''}`);
+    } catch (e: any) {
+      console.error(`[ThingsBoard Sync] Error handling inbound RPC:`, e.message);
     }
   }
 
