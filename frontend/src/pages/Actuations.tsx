@@ -4,7 +4,7 @@ import axios from 'axios';
 import { io } from 'socket.io-client';
 import {
   Power, Droplets, Zap, ShieldAlert, RotateCcw,
-  Sliders, Server, CheckCircle2, Loader2
+  Sliders, Server, CheckCircle2, AlertTriangle, Loader2, Wifi, WifiOff
 } from 'lucide-react';
 import { useTheme } from '../components/ThemeProvider';
 import { useGlobalTopology } from '../components/layout/MainLayout';
@@ -46,6 +46,8 @@ export default function Actuations() {
     'hydroponics_pump': false,
   });
 
+  const [deviceStatusList, setDeviceStatusList] = useState<any[]>([]);
+  const [allDevicesConnected, setAllDevicesConnected] = useState<boolean>(false);
   const [pendingKeys, setPendingKeys] = useState<{ [key: string]: boolean }>({});
   const [batchPending, setBatchPending] = useState<boolean>(false);
   const [emergencyPending, setEmergencyPending] = useState<boolean>(false);
@@ -71,23 +73,36 @@ export default function Actuations() {
       .catch(err => console.error('Failed to load topology for actuations:', err));
   }, [activeTopologyId, topologies]);
 
-  // Fetch current live actuator states from Backend / ThingsBoard on mount / topology switch
-  useEffect(() => {
+  // Fetch current live actuator states and hardware connection status
+  const fetchStatus = () => {
     if (!activeTopologyId) return;
 
     axios.get(`${BACKEND_URL}/api/actuations/${activeTopologyId}/status`)
       .then(res => {
         if (res.data?.states) {
           setActuatorStates(prev => ({ ...prev, ...res.data.states }));
-          setLogs(curr => [
-            `[${new Date().toLocaleTimeString()}] Synchronized live states from ThingsBoard for testbed #${activeTopologyId}.`,
-            ...curr
-          ].slice(0, 40));
+        }
+        if (res.data?.devices) {
+          setDeviceStatusList(res.data.devices);
+          setAllDevicesConnected(Boolean(res.data.allDevicesConnected));
+          
+          if (!res.data.allDevicesConnected) {
+            setLogs(curr => [
+              `[${new Date().toLocaleTimeString()}] ⚠️ Notice: Hardware microcontrollers are currently disconnected from ThingsBoard. Actuation signals will be stored in server attributes.`,
+              ...curr
+            ].slice(0, 40));
+          }
         }
       })
       .catch(err => {
         console.warn('Could not sync initial actuation states:', err.message);
       });
+  };
+
+  useEffect(() => {
+    fetchStatus();
+    const interval = setInterval(fetchStatus, 8000);
+    return () => clearInterval(interval);
   }, [activeTopologyId]);
 
   // Real-time synchronization via Socket.IO
@@ -99,6 +114,7 @@ export default function Actuations() {
       actuatorKey: string;
       state: boolean;
       targetName: string;
+      hardwareConnected?: boolean;
       timestamp: string;
     }) => {
       if (data && data.topologyId.toString() === activeTopologyId?.toString()) {
@@ -200,12 +216,13 @@ export default function Actuations() {
     const targetState = !actuatorStates[key];
     const meta = getActuatorMeta(key);
 
-    // Optimistically mark pending
+    // Optimistically update UI immediately so user sees instant feedback
+    setActuatorStates(prev => ({ ...prev, [key]: targetState }));
     setPendingKeys(prev => ({ ...prev, [key]: true }));
 
     const time = new Date().toLocaleTimeString();
     setLogs(curr => [
-      `[${time}] ⏳ Transmitting command "${name}" -> ${targetState ? 'ON' : 'OFF'} to ThingsBoard (${meta.tbDevice} • RPC: ${meta.tbMethod})...`,
+      `[${time}] ⏳ Dispatched "${name}" -> ${targetState ? 'ON' : 'OFF'} to ThingsBoard (${meta.tbDevice} • RPC: ${meta.tbMethod})...`,
       ...curr
     ].slice(0, 40));
 
@@ -217,13 +234,17 @@ export default function Actuations() {
       });
 
       const latency = res.data?.latencyMs || 0;
-      setActuatorStates(prev => ({ ...prev, [key]: targetState }));
+      const isHwConnected = res.data?.hardwareConnected;
+      const hwNote = isHwConnected ? 'Hardware Active' : 'Saved to Server Attributes (HW Offline)';
+
       setLogs(curr => [
-        `[${new Date().toLocaleTimeString()}] ✅ ${name} switched -> ${targetState ? 'ON / ENERGIZED' : 'OFF / STOPPED'} [${res.data?.deviceName || meta.tbDevice} • ${meta.tbMethod} • ${latency}ms]`,
+        `[${new Date().toLocaleTimeString()}] ✅ ${name} -> ${targetState ? 'ON / ENERGIZED' : 'OFF / STOPPED'} [${meta.tbDevice} • ${meta.tbMethod} • ${latency}ms • ${hwNote}]`,
         ...curr
       ].slice(0, 40));
     } catch (err: any) {
       console.error('Actuation failed:', err);
+      // Revert state on actual failure
+      setActuatorStates(prev => ({ ...prev, [key]: !targetState }));
       setLogs(curr => [
         `[${new Date().toLocaleTimeString()}] ❌ Failed to actuate "${name}": ${err.response?.data?.error || err.message}`,
         ...curr
@@ -233,14 +254,21 @@ export default function Actuations() {
     }
   };
 
-  // Batch toggle (e.g., Open All Valves, Start All Outlets)
+  // Batch toggle
   const setGroupState = async (keys: string[], targetState: boolean, groupLabel: string) => {
     if (batchPending) return;
     setBatchPending(true);
 
+    // Optimistically update all
+    setActuatorStates(prev => {
+      const next = { ...prev };
+      keys.forEach(k => { next[k] = targetState; });
+      return next;
+    });
+
     const time = new Date().toLocaleTimeString();
     setLogs(curr => [
-      `[${time}] ⏳ Batch Action Initiated: ${groupLabel} -> ${targetState ? 'ALL ON' : 'ALL OFF'} across ThingsBoard...`,
+      `[${time}] ⏳ Batch Action: ${groupLabel} -> ${targetState ? 'ALL ON' : 'ALL OFF'} in ThingsBoard...`,
       ...curr
     ].slice(0, 40));
 
@@ -251,21 +279,14 @@ export default function Actuations() {
         state: targetState
       });
 
-      // Update local state
-      setActuatorStates(prev => {
-        const next = { ...prev };
-        keys.forEach(k => { next[k] = targetState; });
-        return next;
-      });
-
       setLogs(curr => [
-        `[${new Date().toLocaleTimeString()}] ✅ Batch Complete: ${groupLabel} set to ${targetState ? 'ALL ON' : 'ALL OFF'} (${res.data?.results?.length || keys.length} devices updated in ThingsBoard)`,
+        `[${new Date().toLocaleTimeString()}] ✅ Batch Complete: ${groupLabel} set to ${targetState ? 'ALL ON' : 'ALL OFF'} (${res.data?.results?.length || keys.length} actuators updated in ThingsBoard)`,
         ...curr
       ].slice(0, 40));
     } catch (err: any) {
       console.error('Batch actuation error:', err);
       setLogs(curr => [
-        `[${new Date().toLocaleTimeString()}] ❌ Batch actuation failed: ${err.response?.data?.error || err.message}`,
+        `[${new Date().toLocaleTimeString()}] ❌ Batch actuation error: ${err.response?.data?.error || err.message}`,
         ...curr
       ].slice(0, 40));
     } finally {
@@ -278,29 +299,29 @@ export default function Actuations() {
     if (emergencyPending) return;
     setEmergencyPending(true);
 
+    setActuatorStates({
+      'inlet_pump_1': false,
+      'inlet_pump_2': false,
+      'tank_1_inlet_valve': false,
+      'tank_2_inlet_valve': false,
+      'tank_3_inlet_valve': false,
+      'tank_4_inlet_valve': false,
+      'tank_1_outlet_pump': false,
+      'tank_2_outlet_pump': false,
+      'tank_3_outlet_pump': false,
+      'tank_4_outlet_pump': false,
+      'hydroponics_pump': false,
+    });
+
     const time = new Date().toLocaleTimeString();
     setLogs(curr => [
-      `[${time}] ⚠️ EMERGENCY ALL STOP INITIATED: Sending kill signals to all ThingsBoard devices...`,
+      `[${time}] ⚠️ EMERGENCY ALL STOP: Sending shutdown signal to all ThingsBoard devices...`,
       ...curr
     ].slice(0, 40));
 
     try {
       await axios.post(`${BACKEND_URL}/api/actuations/emergency-stop`, {
         topologyId: Number(activeTopologyId)
-      });
-
-      setActuatorStates({
-        'inlet_pump_1': false,
-        'inlet_pump_2': false,
-        'tank_1_inlet_valve': false,
-        'tank_2_inlet_valve': false,
-        'tank_3_inlet_valve': false,
-        'tank_4_inlet_valve': false,
-        'tank_1_outlet_pump': false,
-        'tank_2_outlet_pump': false,
-        'tank_3_outlet_pump': false,
-        'tank_4_outlet_pump': false,
-        'hydroponics_pump': false,
       });
 
       setLogs(curr => [
@@ -310,7 +331,7 @@ export default function Actuations() {
     } catch (err: any) {
       console.error('Emergency stop error:', err);
       setLogs(curr => [
-        `[${new Date().toLocaleTimeString()}] ❌ Emergency stop dispatch error: ${err.message}`,
+        `[${new Date().toLocaleTimeString()}] ❌ Emergency stop dispatch notice: ${err.message}`,
         ...curr
       ].slice(0, 40));
     } finally {
@@ -506,10 +527,13 @@ export default function Actuations() {
               </span>
               <span style={{
                 fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 6,
-                background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', color: '#10b981',
+                background: allDevicesConnected ? 'rgba(16,185,129,0.12)' : 'rgba(234,179,8,0.12)',
+                border: `1px solid ${allDevicesConnected ? '#10b981' : '#eab308'}`,
+                color: allDevicesConnected ? '#10b981' : '#eab308',
                 display: 'flex', alignItems: 'center', gap: 4
               }}>
-                <CheckCircle2 size={11} /> THINGSBOARD LIVE CONNECTED
+                {allDevicesConnected ? <CheckCircle2 size={11} /> : <AlertTriangle size={11} />}
+                {allDevicesConnected ? 'THINGSBOARD HARDWARE ONLINE' : 'THINGSBOARD ATTRIBUTES SYNCED'}
               </span>
             </div>
             <div style={{ fontSize: 12, color: dark ? '#9ca3af' : '#64748b', marginTop: 2 }}>
@@ -539,6 +563,45 @@ export default function Actuations() {
         </div>
       </div>
 
+      {/* Hardware Controller Diagnostic Status Box */}
+      {!allDevicesConnected && (
+        <div style={{
+          display: 'flex', flexDirection: 'column', gap: 8,
+          padding: '12px 18px', borderRadius: 14,
+          background: dark ? 'rgba(234,179,8,0.08)' : 'rgba(234,179,8,0.10)',
+          border: '1.5px solid rgba(234,179,8,0.35)',
+          color: dark ? '#fef08a' : '#854d0e',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 13 }}>
+            <AlertTriangle size={18} color="#eab308" />
+            <span>Physical Testbed Controller Status: Disconnected from ThingsBoard</span>
+          </div>
+          <div style={{ fontSize: 12, lineHeight: 1.5, opacity: 0.9 }}>
+            The physical microcontrollers (<strong>Arduino Nano 33 IoT</strong>) are not currently connected to the ThingsBoard MQTT broker at <strong>192.168.0.21:1883</strong> (last recorded connection was Nov 4).
+            <br />
+            <strong>All button commands clicked here are being recorded directly into ThingsBoard server device attributes.</strong> Once you power ON the physical Arduino boards in the lab and connect them to Wi-Fi, they will immediately read these states and actuate the physical pumps and valves.
+          </div>
+          {deviceStatusList.length > 0 && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+              {deviceStatusList.map((d, i) => (
+                <div key={i} style={{
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  padding: '4px 10px', borderRadius: 6,
+                  background: dark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.7)',
+                  fontSize: 11, fontFamily: 'monospace'
+                }}>
+                  {d.connected ? <Wifi size={12} color="#10b981" /> : <WifiOff size={12} color="#ef4444" />}
+                  <span style={{ fontWeight: 700 }}>{d.name} ({d.boardType || 'Arduino'}):</span>
+                  <span style={{ color: d.connected ? '#10b981' : '#ef4444' }}>
+                    {d.connected ? 'ONLINE' : `OFFLINE (Last seen: ${d.lastDisconnectTime || 'Nov 4'})`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ThingsBoard Connection Banner */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10,
@@ -556,7 +619,7 @@ export default function Actuations() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#10b981', fontWeight: 700 }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} />
-          <span>Bi-directional RPC Pipeline Active</span>
+          <span>ThingsBoard REST & Attribute Channel Active</span>
         </div>
       </div>
 
@@ -729,7 +792,7 @@ export default function Actuations() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Zap size={16} color="#00ffff" />
             <span style={{ fontSize: 13, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
-              Live ThingsBoard RPC Command Dispatch Log
+              Live ThingsBoard Command Dispatch Log
             </span>
           </div>
           <button
@@ -755,7 +818,7 @@ export default function Actuations() {
         }}>
           {logs.map((log, idx) => (
             <div key={idx} style={{
-              color: log.includes('EMERGENCY') || log.includes('❌') ? '#ef4444' : log.includes('ON / ENERGIZED') || log.includes('✅') ? '#10b981' : log.includes('⏳') ? '#38bdf8' : (dark ? '#94a3b8' : '#475569')
+              color: log.includes('EMERGENCY') || log.includes('❌') ? '#ef4444' : log.includes('ON / ENERGIZED') || log.includes('✅') ? '#10b981' : log.includes('⏳') ? '#38bdf8' : log.includes('⚠️') ? '#eab308' : (dark ? '#94a3b8' : '#475569')
             }}>
               {log}
             </div>

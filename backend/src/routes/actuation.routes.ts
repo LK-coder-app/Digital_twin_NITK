@@ -3,8 +3,8 @@ import { thingsboardActuationService, ACTUATOR_MAPPINGS } from '../services/thin
 
 const router = Router();
 
-// GET /api/actuations/:topologyId/status - Get current recorded states for a topology
-router.get('/:topologyId/status', (req: Request, res: Response) => {
+// GET /api/actuations/:topologyId/status - Get current recorded states and hardware connectivity for a topology
+router.get('/:topologyId/status', async (req: Request, res: Response) => {
   try {
     const topologyId = Number(req.params.topologyId);
     if (isNaN(topologyId)) {
@@ -13,12 +13,15 @@ router.get('/:topologyId/status', (req: Request, res: Response) => {
 
     const states = thingsboardActuationService.getStates(topologyId);
     const availableActuators = ACTUATOR_MAPPINGS[topologyId] || {};
+    const deviceStatus = await thingsboardActuationService.getDevicesStatus(topologyId);
 
     return res.json({
       success: true,
       topologyId,
       states,
-      availableActuators: Object.keys(availableActuators)
+      availableActuators: Object.keys(availableActuators),
+      devices: deviceStatus.devices,
+      allDevicesConnected: deviceStatus.allConnected
     });
   } catch (err: any) {
     console.error('Error getting actuation status:', err);

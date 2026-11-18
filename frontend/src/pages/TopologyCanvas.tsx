@@ -1834,11 +1834,11 @@ export default function TopologyCanvas() {
   }, [setNodes]);
 
   /* ── Pump ON/OFF Switch Helper ──────────────────────── */
-  const handleTogglePump = useCallback(async (id: string, currentIsOn: boolean) => {
+  const handleTogglePump = useCallback(async (pumpNodeId: string, currentIsOn: boolean) => {
     const nextPumpOn = !currentIsOn;
     setNodes((nds) =>
       nds.map((n) => {
-        if (n.id === id) {
+        if (n.id === pumpNodeId) {
           return {
             ...n,
             data: { ...n.data, pumpOn: nextPumpOn },
@@ -1848,17 +1848,33 @@ export default function TopologyCanvas() {
       })
     );
     setSelectedNode((prev: any) => {
-      if (prev && prev.id === id) {
+      if (prev && prev.id === pumpNodeId) {
         return { ...prev, pumpOn: nextPumpOn };
       }
       return prev;
     });
     try {
-      await axios.patch(`${BACKEND_URL}/api/nodes/${id}`, { attributes: { pumpOn: nextPumpOn } });
+      await axios.patch(`${BACKEND_URL}/api/nodes/${pumpNodeId}`, { attributes: { pumpOn: nextPumpOn } });
     } catch (e) {
       console.error('Failed to toggle pump status:', e);
     }
-  }, [setNodes]);
+
+    // Trigger ThingsBoard actuation
+    try {
+      const targetNode = nodes.find(n => n.id === pumpNodeId);
+      const nodeName = (targetNode?.data?.nodeName || targetNode?.data?.label || '').toLowerCase();
+      const actuatorKey = nodeName.includes('2') ? 'inlet_pump_2' : 'inlet_pump_1';
+      if (id) {
+        axios.post(`${BACKEND_URL}/api/actuations/control`, {
+          topologyId: Number(id),
+          actuatorKey,
+          state: nextPumpOn
+        }).catch(err => console.warn('ThingsBoard actuation dispatch notice:', err.message));
+      }
+    } catch (e) {
+      console.warn('ThingsBoard trigger error:', e);
+    }
+  }, [setNodes, setSelectedNode, nodes, id]);
 
   /* ── Pump/Tank Switch Move/Resize Helper ──────────────────── */
   const handleSwitchTransformEnd = useCallback((id: string, x: number, y: number, scale: number, switchType?: 'inlet' | 'outlet') => {
@@ -1936,13 +1952,29 @@ export default function TopologyCanvas() {
             }
           }).catch(console.error);
 
+          // Trigger ThingsBoard actuation
+          try {
+            const nodeName = (n.data?.nodeName || n.data?.label || '').toLowerCase();
+            const tankNum = nodeName.match(/\d+/)?.[0] || '1';
+            const actuatorKey = valveType === 'inlet' ? `tank_${tankNum}_inlet_valve` : `tank_${tankNum}_outlet_pump`;
+            if (id) {
+              axios.post(`${BACKEND_URL}/api/actuations/control`, {
+                topologyId: Number(id),
+                actuatorKey,
+                state: newVal
+              }).catch(err => console.warn('ThingsBoard actuation dispatch notice:', err.message));
+            }
+          } catch (e) {
+            console.warn('ThingsBoard valve trigger error:', e);
+          }
+
           return { ...n, data: updatedData };
         }
         return n;
       });
       return updatedNodes;
     });
-  }, [setNodes]);
+  }, [setNodes, id]);
 
   /* ── Switch Magnetic Wire Connection Helper ──────────────────── */
   const handleConnectSwitchToPump = useCallback((switchId: string, targetPumpId: string) => {

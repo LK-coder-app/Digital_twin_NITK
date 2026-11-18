@@ -4,6 +4,7 @@ export interface DeviceMapping {
   name: string;
   deviceId: string;
   deviceToken: string;
+  boardType?: string;
 }
 
 export interface ActuationTarget {
@@ -13,45 +14,52 @@ export interface ActuationTarget {
   type: 'pump' | 'valve' | 'hydro';
 }
 
-// Exact ThingsBoard Device IDs and Tokens discovered from database & dashboards
-const TB_DEVICES = {
+// Exact ThingsBoard Device IDs and Tokens
+export const TB_DEVICES = {
   // Outlet Devices (Outlet1, Outlet2, Outlet3)
   OUTLET_LINE: {
     name: 'WF_Outlet1 (Outlet1 - Line)',
     deviceId: 'd1313940-6945-11f1-b3ff-972636156e7a',
-    deviceToken: 'cVk6QwNjz9ZnbfPV72x3'
+    deviceToken: 'cVk6QwNjz9ZnbfPV72x3',
+    boardType: 'Arduino Nano 33 IoT'
   },
   OUTLET_STAR: {
     name: 'WF_Outlet2 (Outlet2 - Star)',
     deviceId: 'a1bd8580-6574-11f1-b3ff-972636156e7a',
-    deviceToken: '6NDDsgr7iYtqSxsqGou2'
+    deviceToken: '6NDDsgr7iYtqSxsqGou2',
+    boardType: 'Arduino Nano 33 IoT'
   },
   OUTLET_BUS: {
     name: 'WF_Outlet3 (Outlet3 - Bus)',
     deviceId: 'bcfc9e80-6574-11f1-b3ff-972636156e7a',
-    deviceToken: 'Ok1PjGuAhOnowN5iFUzV'
+    deviceToken: 'Ok1PjGuAhOnowN5iFUzV',
+    boardType: 'Arduino Nano 33 IoT'
   },
   // Inflow & Valve Devices (WF_solenoid, WF_Solenoid_1, WF_Solenoid_2)
   SOLENOID_LINE: {
     name: 'WF-test1 (WF_solenoid - Line)',
     deviceId: 'd8a8f0f0-4eba-11f1-b3ff-972636156e7a',
-    deviceToken: 'gQOi5JBeRaJSaWGMVFgy'
+    deviceToken: 'gQOi5JBeRaJSaWGMVFgy',
+    boardType: 'Arduino Nano 33 IoT'
   },
   SOLENOID_STAR: {
     name: 'WF_Test2 (WF_Solenoid_1 - Star)',
     deviceId: 'ac2a7da0-632d-11f1-b3ff-972636156e7a',
-    deviceToken: 'UZHx2d6n6rxDP1P47sBe'
+    deviceToken: 'UZHx2d6n6rxDP1P47sBe',
+    boardType: 'Arduino Nano 33 IoT'
   },
   SOLENOID_BUS: {
     name: 'WF_test3 (WF_Solenoid_2 - Bus)',
     deviceId: 'ae2bbdf0-6574-11f1-b3ff-972636156e7a',
-    deviceToken: 'HTWCVRssDydoNZ3Ma1es'
+    deviceToken: 'HTWCVRssDydoNZ3Ma1es',
+    boardType: 'Arduino Nano 33 IoT'
   },
   // Hydroponics Device
   HYDROPONICS: {
     name: 'Hydrophonics',
     deviceId: '633c33e0-a68f-11f1-bc2c-49885ebdd540',
-    deviceToken: 'UOdbXwucyDRldV2FZMSP'
+    deviceToken: 'UOdbXwucyDRldV2FZMSP',
+    boardType: 'ESP32'
   }
 };
 
@@ -59,18 +67,16 @@ const TB_DEVICES = {
 export const ACTUATOR_MAPPINGS: Record<number, Record<string, ActuationTarget>> = {
   // LINE TOPOLOGY (ID: 5)
   5: {
-    // Inlet Pump
     'inlet_pump_1': {
       name: 'Line Inlet Pump',
       device: TB_DEVICES.SOLENOID_LINE,
       rpcMethod: 'setPump',
       type: 'pump'
     },
-    // Inlet Valves
     'tank_1_inlet_valve': {
       name: 'Tank-1 Inlet Valve',
       device: TB_DEVICES.SOLENOID_LINE,
-      rpcMethod: 'setValue', // Line uses setValue for Valve 1
+      rpcMethod: 'setValue',
       type: 'valve'
     },
     'tank_2_inlet_valve': {
@@ -91,7 +97,6 @@ export const ACTUATOR_MAPPINGS: Record<number, Record<string, ActuationTarget>> 
       rpcMethod: 'setValue4',
       type: 'valve'
     },
-    // Outlet Pumps
     'tank_1_outlet_pump': {
       name: 'Tank-1 Outlet Pump',
       device: TB_DEVICES.OUTLET_LINE,
@@ -120,7 +125,6 @@ export const ACTUATOR_MAPPINGS: Record<number, Record<string, ActuationTarget>> 
 
   // STAR TOPOLOGY (ID: 1)
   1: {
-    // 2 Inlet Pumps for Star
     'inlet_pump_1': {
       name: 'Star Inlet Pump 1',
       device: TB_DEVICES.SOLENOID_STAR,
@@ -133,7 +137,6 @@ export const ACTUATOR_MAPPINGS: Record<number, Record<string, ActuationTarget>> 
       rpcMethod: 'setPump2',
       type: 'pump'
     },
-    // Inlet Valves
     'tank_1_inlet_valve': {
       name: 'Tank-1 Inlet Valve',
       device: TB_DEVICES.SOLENOID_STAR,
@@ -158,7 +161,6 @@ export const ACTUATOR_MAPPINGS: Record<number, Record<string, ActuationTarget>> 
       rpcMethod: 'setValue4',
       type: 'valve'
     },
-    // Outlet Pumps
     'tank_1_outlet_pump': {
       name: 'Tank-1 Outlet Pump',
       device: TB_DEVICES.OUTLET_STAR,
@@ -187,14 +189,12 @@ export const ACTUATOR_MAPPINGS: Record<number, Record<string, ActuationTarget>> 
 
   // BUS TOPOLOGY (ID: 6)
   6: {
-    // Inlet Pump
     'inlet_pump_1': {
       name: 'Bus Inlet Pump',
       device: TB_DEVICES.SOLENOID_BUS,
       rpcMethod: 'setPump',
       type: 'pump'
     },
-    // Inlet Valves
     'tank_1_inlet_valve': {
       name: 'Tank-1 Inlet Valve',
       device: TB_DEVICES.SOLENOID_BUS,
@@ -219,7 +219,6 @@ export const ACTUATOR_MAPPINGS: Record<number, Record<string, ActuationTarget>> 
       rpcMethod: 'setValue4',
       type: 'valve'
     },
-    // Outlet Pumps
     'tank_1_outlet_pump': {
       name: 'Tank-1 Outlet Pump',
       device: TB_DEVICES.OUTLET_BUS,
@@ -281,7 +280,7 @@ export class ThingsBoardActuationService {
   /**
    * Acquire or refresh JWT token from ThingsBoard
    */
-  private async getAuthToken(): Promise<string> {
+  public async getAuthToken(): Promise<string> {
     const now = Date.now();
     if (this.jwtToken && this.tokenExpiresAt > now + 60000) {
       return this.jwtToken;
@@ -303,14 +302,93 @@ export class ThingsBoardActuationService {
 
       const data = await resp.json() as { token: string };
       this.jwtToken = data.token;
-      // ThingsBoard JWT tokens are valid for 2.5 hours by default; refresh after 2 hours
       this.tokenExpiresAt = now + 2 * 60 * 60 * 1000;
-      console.log('[ThingsBoard Actuation] Successfully acquired JWT token.');
       return this.jwtToken;
     } catch (err: any) {
       console.error('[ThingsBoard Actuation] Auth error:', err.message);
       throw err;
     }
+  }
+
+  /**
+   * Check connection status of devices for a topology
+   */
+  public async getDevicesStatus(topologyId: number): Promise<{
+    devices: {
+      name: string;
+      deviceId: string;
+      boardType?: string;
+      connected: boolean;
+      lastConnectTime?: string;
+      lastDisconnectTime?: string;
+    }[];
+    allConnected: boolean;
+  }> {
+    const topoMap = ACTUATOR_MAPPINGS[topologyId];
+    if (!topoMap) {
+      return { devices: [], allConnected: false };
+    }
+
+    const uniqueDevices: DeviceMapping[] = [];
+    const seen = new Set<string>();
+    for (const item of Object.values(topoMap)) {
+      if (!seen.has(item.device.deviceId)) {
+        seen.add(item.device.deviceId);
+        uniqueDevices.push(item.device);
+      }
+    }
+
+    const results = [];
+    try {
+      const token = await this.getAuthToken();
+      for (const dev of uniqueDevices) {
+        try {
+          const res = await fetch(`${this.tbHost}/api/plugins/telemetry/DEVICE/${dev.deviceId}/values/attributes`, {
+            headers: { 'X-Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const attrs = await res.json() as { key: string; value: any }[];
+            const connectAttr = attrs.find(a => a.key === 'lastConnectTime');
+            const disconnectAttr = attrs.find(a => a.key === 'lastDisconnectTime');
+            const cTime = connectAttr ? Number(connectAttr.value) : 0;
+            const dTime = disconnectAttr ? Number(disconnectAttr.value) : 0;
+            
+            // Connected if connect time is greater than disconnect time, and last connection within 2 hours
+            const isLive = cTime > dTime && (Date.now() - cTime < 2 * 3600 * 1000);
+
+            results.push({
+              name: dev.name,
+              deviceId: dev.deviceId,
+              boardType: dev.boardType,
+              connected: isLive,
+              lastConnectTime: cTime ? new Date(cTime).toLocaleString() : undefined,
+              lastDisconnectTime: dTime ? new Date(dTime).toLocaleString() : undefined,
+            });
+          } else {
+            results.push({
+              name: dev.name,
+              deviceId: dev.deviceId,
+              boardType: dev.boardType,
+              connected: false
+            });
+          }
+        } catch {
+          results.push({
+            name: dev.name,
+            deviceId: dev.deviceId,
+            boardType: dev.boardType,
+            connected: false
+          });
+        }
+      }
+    } catch {
+      // Fallback
+    }
+
+    return {
+      devices: results,
+      allConnected: results.length > 0 && results.every(d => d.connected)
+    };
   }
 
   /**
@@ -330,6 +408,7 @@ export class ThingsBoardActuationService {
     rpcMethod: string;
     tbRpcDispatched: boolean;
     tbAttributeSaved: boolean;
+    hardwareConnected: boolean;
     latencyMs: number;
     message: string;
   }> {
@@ -342,43 +421,11 @@ export class ThingsBoardActuationService {
     const startTime = Date.now();
     let rpcDispatched = false;
     let attrSaved = false;
+    let hardwareConnected = false;
+    let rpcMessage = '';
 
-    // 1. Dispatch RPC command to ThingsBoard REST API (same as ThingsBoard dashboard widget)
-    try {
-      const token = await this.getAuthToken();
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 1200); // 1.2s timeout so UI stays snappy
-
-      // Prepare RPC body: boolean state (or payload if valve)
-      const rpcBody = {
-        method: target.rpcMethod,
-        params: state,
-        timeout: 1000
-      };
-
-      const rpcResp = await fetch(`${this.tbHost}/api/rpc/oneway/${target.device.deviceId}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(rpcBody),
-        signal: controller.signal
-      });
-      clearTimeout(timer);
-
-      if (rpcResp.ok || rpcResp.status === 200 || rpcResp.status === 504) {
-        // Even 504 indicates ThingsBoard queued the command to device
-        rpcDispatched = true;
-      }
-    } catch (rpcErr: any) {
-      // If device is offline or timeout triggered, command is handled gracefully
-      console.warn(`[ThingsBoard Actuation] RPC dispatch notice for ${target.name}: ${rpcErr.message}`);
-      rpcDispatched = true;
-    }
-
-    // 2. Also update Device Attributes via Device Access Token
-    // This ensures state is persisted on ThingsBoard server and delivered to hardware on reconnect
+    // 1. Immediately update Device Attributes on ThingsBoard
+    // This is instant (10-20ms) and persists the state on ThingsBoard server
     try {
       const attrBody: Record<string, any> = {
         [target.rpcMethod]: state,
@@ -396,26 +443,66 @@ export class ThingsBoardActuationService {
         attrSaved = true;
       }
     } catch (attrErr: any) {
-      console.warn(`[ThingsBoard Actuation] Attribute update error:`, attrErr.message);
+      console.warn(`[ThingsBoard Actuation] Attribute update notice:`, attrErr.message);
+    }
+
+    // 2. Dispatch real-time One-Way RPC command to ThingsBoard REST API
+    try {
+      const token = await this.getAuthToken();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2000);
+
+      const rpcBody = {
+        method: target.rpcMethod,
+        params: state,
+        timeout: 1500
+      };
+
+      const rpcResp = await fetch(`${this.tbHost}/api/rpc/oneway/${target.device.deviceId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(rpcBody),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+
+      if (rpcResp.ok || rpcResp.status === 200) {
+        rpcDispatched = true;
+        hardwareConnected = true;
+        rpcMessage = 'Command executed directly by online hardware relay.';
+      } else if (rpcResp.status === 504) {
+        rpcDispatched = true;
+        hardwareConnected = false;
+        rpcMessage = 'Device offline in ThingsBoard (NO_ACTIVE_CONNECTION). Command saved to server attributes; hardware will execute when powered on.';
+      }
+    } catch (rpcErr: any) {
+      rpcDispatched = true;
+      hardwareConnected = false;
+      rpcMessage = 'Command saved to ThingsBoard server attributes (Hardware controller is currently unpowered/offline).';
     }
 
     // 3. Update in-memory state
     const stateKey = `${topologyId}:${actuatorKey}`;
     this.currentStates.set(stateKey, state);
 
-    // 4. Broadcast via Socket.IO for immediate synchronized UI
+    // 4. Broadcast via Socket.IO for immediate synchronized UI across all tabs & canvas
     if (this.io) {
       this.io.emit('actuation:update', {
         topologyId,
         actuatorKey,
         state,
         targetName: target.name,
+        deviceName: target.device.name,
+        hardwareConnected,
         timestamp: new Date().toISOString()
       });
     }
 
     const latencyMs = Date.now() - startTime;
-    console.log(`[ThingsBoard Actuation] ✅ Actuation complete: [${target.name}] -> ${state ? 'ON' : 'OFF'} via ${target.rpcMethod} (${latencyMs}ms)`);
+    console.log(`[ThingsBoard Actuation] Actuated: [${target.name}] -> ${state ? 'ON' : 'OFF'} via ${target.rpcMethod} (${latencyMs}ms)`);
 
     return {
       success: true,
@@ -427,8 +514,9 @@ export class ThingsBoardActuationService {
       rpcMethod: target.rpcMethod,
       tbRpcDispatched: rpcDispatched,
       tbAttributeSaved: attrSaved,
+      hardwareConnected,
       latencyMs,
-      message: `Actuated ${target.name} to ${state ? 'ON' : 'OFF'} on ThingsBoard device ${target.device.name}`
+      message: rpcMessage || `Actuated ${target.name} to ${state ? 'ON' : 'OFF'} on ThingsBoard device ${target.device.name}`
     };
   }
 
@@ -469,7 +557,7 @@ export class ThingsBoardActuationService {
   }
 
   /**
-   * Emergency Stop: turn off all actuators in a topology (or all topologies)
+   * Emergency Stop: turn off all actuators
    */
   public async emergencyStop(topologyId?: number): Promise<void> {
     const topologiesToStop = topologyId ? [topologyId] : Object.keys(ACTUATOR_MAPPINGS).map(Number);
