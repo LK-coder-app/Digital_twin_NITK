@@ -3,26 +3,47 @@ import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import { useGlobalTopology } from '../components/layout/MainLayout';
 import HydroponicsSimulation from './hydro/Analytics';
+import IndoorAirQualitySimulation from './air-quality/IndoorAirQualitySimulation';
+import OutdoorAirQualitySimulation from './air-quality/OutdoorAirQualitySimulation';
+import SmartGardenSimulation from './smart-garden/SmartGardenSimulation';
 import WaterDistributionLiveAnalytics from './WaterDistributionLiveAnalytics';
 import { BACKEND_URL } from '@/utils/apiUrl';
+
+type TestbedType = 'hydro' | 'indoor_air' | 'outdoor_air' | 'smart_garden' | 'water';
+
+function detectTestbedType(topo: any, id: string | number | null): TestbedType {
+  const numId = Number(id);
+  if (numId === 12) return 'hydro';
+  if (numId === 14) return 'smart_garden';
+  if (numId === 15 || numId === 16) return 'outdoor_air';
+  if (numId === 17 || numId === 18) return 'indoor_air';
+
+  const name = (topo?.name || '').toLowerCase();
+  if (name.includes('hydroponic')) return 'hydro';
+  if (name.includes('indoor')) return 'indoor_air';
+  if (name.includes('outdoor')) return 'outdoor_air';
+  if (name.includes('garden')) return 'smart_garden';
+
+  return 'water';
+}
 
 export default function Analytics() {
   const { id } = useParams();
   const { globalTopologyId, topologies } = useGlobalTopology();
   const activeTopologyId = id || globalTopologyId;
-  const [isHydro, setIsHydro] = useState<boolean | null>(null);
+  const [testbedType, setTestbedType] = useState<TestbedType | null>(null);
 
   useEffect(() => {
     if (!activeTopologyId) {
-      setIsHydro(false);
+      setTestbedType('water');
       return;
     }
 
-    // 1. Try to check preloaded topologies context synchronously (instant)
+    // 1. Try to check preloaded topologies context synchronously
     if (topologies && topologies.length > 0) {
-      const currentTopo = topologies.find((t: any) => t.id.toString() === activeTopologyId);
+      const currentTopo = topologies.find((t: any) => t.id.toString() === activeTopologyId.toString());
       if (currentTopo) {
-        setIsHydro(currentTopo.name.toLowerCase().includes('hydroponic'));
+        setTestbedType(detectTestbedType(currentTopo, activeTopologyId));
         return;
       }
     }
@@ -31,16 +52,18 @@ export default function Analytics() {
     let cancelled = false;
     axios.get(`${BACKEND_URL}/api/topologies/${activeTopologyId}`)
       .then(res => {
-        if (!cancelled) setIsHydro(res.data.name.toLowerCase().includes('hydroponic'));
+        if (!cancelled) {
+          setTestbedType(detectTestbedType(res.data, activeTopologyId));
+        }
       })
       .catch(err => {
         console.error(err);
-        if (!cancelled) setIsHydro(false);
+        if (!cancelled) setTestbedType('water');
       });
     return () => { cancelled = true; };
   }, [activeTopologyId, topologies]);
 
-  if (isHydro === null) {
+  if (testbedType === null) {
     return (
       <div className="h-full flex items-center justify-center bg-background">
         <div style={{
@@ -54,10 +77,26 @@ export default function Analytics() {
     );
   }
 
-  if (isHydro) {
+  // Hydroponics testbed — left completely untouched
+  if (testbedType === 'hydro') {
     return <HydroponicsSimulation />;
   }
 
-  // Render the water distribution live analytics page:
+  // Indoor Air Quality testbed
+  if (testbedType === 'indoor_air') {
+    return <IndoorAirQualitySimulation globalTopologyId={activeTopologyId} />;
+  }
+
+  // Outdoor Air Quality testbed
+  if (testbedType === 'outdoor_air') {
+    return <OutdoorAirQualitySimulation globalTopologyId={activeTopologyId} />;
+  }
+
+  // Smart Garden testbed
+  if (testbedType === 'smart_garden') {
+    return <SmartGardenSimulation globalTopologyId={activeTopologyId} />;
+  }
+
+  // Water Distribution testbed (Star, Line, Bus)
   return <WaterDistributionLiveAnalytics globalTopologyId={activeTopologyId} />;
 }
