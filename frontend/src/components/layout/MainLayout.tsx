@@ -39,6 +39,9 @@ import { HydroAiChatDrawer } from '../hydro/HydroAiChatDrawer';
 import AirQualityTelemetryPanel from '../air-quality/AirQualityTelemetryPanel';
 import AirQualityAnalyticsStrip from '../air-quality/AirQualityAnalyticsStrip';
 import AirQualityHealthPanel from '../air-quality/AirQualityHealthPanel';
+import SmartGardenTelemetryPanel from '../smart-garden/SmartGardenTelemetryPanel';
+import SmartGardenAnalyticsStrip from '../smart-garden/SmartGardenAnalyticsStrip';
+import SmartGardenHealthPanel from '../smart-garden/SmartGardenHealthPanel';
 
 /* ════════════════════════════════════════════════════════════════
    SIDEBAR
@@ -245,7 +248,7 @@ const TopBar = memo(function TopBar() {
   const getHeaderTitle = () => {
     if (isUserManagement) return 'System Administration & User Access Control';
     const name = currentTopology?.name?.toLowerCase() || '';
-    if (name.includes('smart garden')) return 'Smart Garden & Precision Irrigation Testbed';
+    if (name.includes('smart garden') || name.includes('garden') || globalTopologyId === '14') return 'Smart Garden & Precision Irrigation Testbed';
     if (name.includes('indoor air quality device 1')) return 'Indoor Air Quality Testbed — Device 1 (Research Lab & Cleanroom)';
     if (name.includes('indoor air quality device 2')) return 'Indoor Air Quality Testbed — Device 2 (Office & Server Pod)';
     if (name.includes('indoor air quality')) return `Indoor Air Quality Testbed — ${currentTopology?.name}`;
@@ -283,14 +286,14 @@ const TopBar = memo(function TopBar() {
       {
         category: 'Smart Garden',
         icon: '🌾',
-        items: topologies.filter(t => t.name.toLowerCase().includes('smart garden'))
+        items: topologies.filter(t => t.name.toLowerCase().includes('smart garden') || t.name.toLowerCase().includes('garden') || t.id.toString() === '14')
       },
       {
         category: 'Smart Water Distribution',
         icon: '💧',
         items: topologies.filter(t => {
           const l = t.name.toLowerCase();
-          return !l.includes('air quality') && !l.includes('hydroponic') && !l.includes('smart garden');
+          return !l.includes('air quality') && !l.includes('hydroponic') && !l.includes('smart garden') && !l.includes('garden') && t.id.toString() !== '14';
         })
       }
     ];
@@ -1002,6 +1005,12 @@ function MainLayoutContent() {
     ['15', '16', '17', '18'].includes(globalTopologyId) ||
     (idFromUrl && ['15', '16', '17', '18'].includes(idFromUrl))
   );
+  const isSmartGarden = Boolean(
+    currentTopology?.name?.toLowerCase().includes('smart garden') ||
+    currentTopology?.name?.toLowerCase().includes('garden') ||
+    globalTopologyId === '14' ||
+    (idFromUrl && idFromUrl === '14')
+  );
 
   const [topology, setTopology] = useState<any>(null);
   const [nodes, setNodes] = useState<any[]>([]);
@@ -1181,6 +1190,8 @@ function MainLayoutContent() {
           <div style={{ width: 290, flexShrink: 0, display: 'flex' }}>
             {isAirQuality ? (
               <AirQualityTelemetryPanel topologyId={idFromUrl || globalTopologyId} dark={dark} />
+            ) : isSmartGarden ? (
+              <SmartGardenTelemetryPanel topologyId={idFromUrl || globalTopologyId} selectedNode={selectedNode} dark={dark} />
             ) : topology?.name.toLowerCase().includes('hydroponic') ? (
               <TelemetryPanel
                 selectedNode={selectedNode}
@@ -1219,6 +1230,8 @@ function MainLayoutContent() {
           {!isFullWidthPage && (pathname !== '/analytics' || !currentTopology?.name.toLowerCase().includes('hydroponic')) && (
             isAirQuality ? (
               <AirQualityAnalyticsStrip topologyId={idFromUrl || globalTopologyId} dark={dark} />
+            ) : isSmartGarden ? (
+              <SmartGardenAnalyticsStrip topologyId={idFromUrl || globalTopologyId} dark={dark} />
             ) : topology?.name.toLowerCase().includes('hydroponic') ? (
               <HydroponicAnalyticsStrip
                 dark={dark}
@@ -1237,6 +1250,8 @@ function MainLayoutContent() {
           <div style={{ width: 290, flexShrink: 0, display: 'flex' }}>
             {isAirQuality ? (
               <AirQualityHealthPanel topologyId={idFromUrl || globalTopologyId} dark={dark} />
+            ) : isSmartGarden ? (
+              <SmartGardenHealthPanel topologyId={idFromUrl || globalTopologyId} dark={dark} />
             ) : topology?.name.toLowerCase().includes('hydroponic') ? (
               <KPIDashboardPanel
                 selectedNode={selectedNode}
