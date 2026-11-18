@@ -56,6 +56,7 @@ const Sidebar = memo(function Sidebar() {
     { label: 'Live', to: `/topology/${globalTopologyId}`, Icon: Activity },
     { label: 'Dashboard', to: '/dashboard', Icon: LayoutDashboard },
     { label: 'Simulation', to: `/analytics/${globalTopologyId}`, Icon: BarChart2 },
+    { label: 'Actuations', to: `/actuations/${globalTopologyId}`, Icon: Sliders },
   ];
 
   const adminNav = [
@@ -235,7 +236,7 @@ const TopBar = memo(function TopBar() {
   }, []);
 
   useEffect(() => {
-    if (pathname.startsWith('/topology/') || pathname.startsWith('/analytics/') || pathname.startsWith('/data/')) {
+    if (pathname.startsWith('/topology/') || pathname.startsWith('/analytics/') || pathname.startsWith('/data/') || pathname.startsWith('/actuations/')) {
       const idFromUrl = pathname.split('/')[2];
       if (idFromUrl && idFromUrl !== globalTopologyId) {
         setGlobalTopologyId(idFromUrl);
@@ -247,6 +248,7 @@ const TopBar = memo(function TopBar() {
 
   const getHeaderTitle = () => {
     if (isUserManagement) return 'System Administration & User Access Control';
+    if (pathname.startsWith('/actuations')) return `Testbed Actuations & Hardware Controls — ${currentTopology?.name || 'Overview'}`;
     const name = currentTopology?.name?.toLowerCase() || '';
     if (name.includes('smart garden') || name.includes('garden') || globalTopologyId === '14') return 'Smart Garden & Precision Irrigation Testbed';
     if (name.includes('indoor air quality device 1')) return 'Indoor Air Quality Testbed — Device 1 (Research Lab & Cleanroom)';
@@ -477,12 +479,15 @@ const TopBar = memo(function TopBar() {
                         {group.items.map(t => {
                           const isTopologyPage = pathname.startsWith('/topology/');
                           const isAnalyticsPage = pathname.startsWith('/analytics/');
+                          const isActuationsPage = pathname.startsWith('/actuations/');
                           
                           let targetUrl = pathname;
                           if (isTopologyPage) {
                             targetUrl = `/topology/${t.id}`;
                           } else if (isAnalyticsPage) {
                             targetUrl = `/analytics/${t.id}`;
+                          } else if (isActuationsPage) {
+                            targetUrl = `/actuations/${t.id}`;
                           }
 
                           const isActive = globalTopologyId === t.id.toString();
@@ -492,7 +497,7 @@ const TopBar = memo(function TopBar() {
                               key={t.id}
                               to={targetUrl}
                               onClick={(e) => {
-                                if (!isTopologyPage && !isAnalyticsPage) {
+                                if (!isTopologyPage && !isAnalyticsPage && !isActuationsPage) {
                                   e.preventDefault();
                                   setGlobalTopologyId(t.id.toString());
                                 }
@@ -532,6 +537,21 @@ const TopBar = memo(function TopBar() {
                 width: 1, height: 28,
                 background: dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.09)',
               }} />
+
+              {/* Quick Actuations Button */}
+              <Link
+                to={`/actuations/${globalTopologyId}`}
+                title="Hardware Actuations & Relay Controls"
+                style={{
+                  ...iconBtn,
+                  textDecoration: 'none',
+                  color: pathname.startsWith('/actuations') ? '#00ffff' : iconBtn.color,
+                  borderColor: pathname.startsWith('/actuations') ? 'rgba(0,255,255,0.45)' : iconBtn.borderColor,
+                  background: pathname.startsWith('/actuations') ? (dark ? 'rgba(0,255,255,0.12)' : 'rgba(0,255,255,0.15)') : iconBtn.background,
+                }}
+              >
+                <Sliders size={16} strokeWidth={2.2} />
+              </Link>
             </>
           )}
 
@@ -987,7 +1007,7 @@ function MainLayoutContent() {
     if (pathname.startsWith('/analytics')) return 'simulation';
     return 'live';
   }, [pathname]);
-  const isFullWidthPage = pathname.startsWith('/user-management') || pathname.startsWith('/topologies') || pathname.startsWith('/analytics') || pathname.startsWith('/dashboard');
+  const isFullWidthPage = pathname.startsWith('/user-management') || pathname.startsWith('/topologies') || pathname.startsWith('/analytics') || pathname.startsWith('/dashboard') || pathname.startsWith('/actuations');
 
   const [topologies, setTopologies] = useState<any[]>([]);
   useEffect(() => {

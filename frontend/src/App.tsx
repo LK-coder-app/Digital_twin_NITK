@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import TopologyCanvas from './pages/TopologyCanvas';
 import Analytics from './pages/Analytics';
+import Actuations from './pages/Actuations';
 import DataDisplay from './pages/DataDisplay';
 import Alerts from './pages/Alerts';
 import UserManagement from './pages/UserManagement';
@@ -74,6 +75,8 @@ function App() {
           <Route path="data/:id" element={<DataDisplay />} />
           <Route path="analytics" element={<Navigate to="/analytics/1" replace />} />
           <Route path="analytics/:id" element={<Analytics />} />
+          <Route path="actuations" element={<Navigate to="/actuations/1" replace />} />
+          <Route path="actuations/:id" element={<Actuations />} />
           <Route path="alerts" element={<Alerts />} />
           <Route path="topologies" element={<TopologyManagement />} />
           <Route path="user-management" element={<UserManagement />} />
