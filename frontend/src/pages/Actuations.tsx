@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Navigate } from 'react-router-dom';
 import axios from 'axios';
 import {
   Power, Droplets, Zap, ShieldAlert, RotateCcw,
-  Sliders, Info, ArrowRight
+  Sliders, Info
 } from 'lucide-react';
 import { useTheme } from '../components/ThemeProvider';
 import { useGlobalTopology } from '../components/layout/MainLayout';
@@ -71,7 +71,13 @@ export default function Actuations() {
   const isLine = numId === 5 || topoName.includes('line');
   const isBus = numId === 6 || topoName.includes('bus');
   const isHydro = numId === 12 || topoName.includes('hydroponic');
-  const isWater = isStar || isLine || isBus || (!isHydro && !topoName.includes('air') && !topoName.includes('garden'));
+  const isWater = isStar || isLine || isBus || (!isHydro && !topoName.includes('air') && !topoName.includes('garden') && !['14', '15', '16', '17', '18'].includes(activeTopologyId?.toString() || ''));
+  const hasActuations = isWater || isHydro;
+
+  // Immediately redirect to Star actuations if a non-actuated testbed was requested
+  if (currentTopology && !hasActuations) {
+    return <Navigate to="/actuations/1" replace />;
+  }
 
   const toggleActuator = (key: string, name: string) => {
     setActuatorStates(prev => {
@@ -451,7 +457,7 @@ export default function Actuations() {
           </div>
 
         </div>
-      ) : isHydro ? (
+      ) : (
         /* =================================================================
            HYDROPONICS ACTUATION SECTION (1 PUMP SWITCH)
            ================================================================= */
@@ -471,78 +477,6 @@ export default function Actuations() {
             <div style={{ maxWidth: 420 }}>
               {renderActuatorButton('hydroponics_pump', 'Start Pump', 'Submersible Hydroponic Nutrient Pump • 24V DC', 'hydro')}
             </div>
-          </div>
-        </div>
-      ) : (
-        /* =================================================================
-           OTHER TESTBEDS (AIR QUALITY / PASSIVE SENSORS)
-           ================================================================= */
-        <div style={{
-          ...cardStyle, display: 'flex', flexDirection: 'column', alignItems: 'center',
-          justifyContent: 'center', padding: '40px 20px', textAlign: 'center', gap: 14
-        }}>
-          <div style={{
-            width: 54, height: 54, borderRadius: 16,
-            background: dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: dark ? '#9ca3af' : '#64748b'
-          }}>
-            <Sliders size={26} />
-          </div>
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
-              No Direct Physical Actuators for {currentTopology?.name || 'this testbed'}
-            </div>
-            <div style={{ fontSize: 12.5, color: dark ? '#9ca3af' : '#64748b', maxWidth: 460, marginTop: 4 }}>
-              This environment operates as a passive telemetry monitoring station. Select a Water Distribution testbed (Star, Line, Bus) or Hydroponics to inspect and command physical pump and valve actuators.
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 10, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Link
-              to="/actuations/1"
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '8px 14px', borderRadius: 10,
-                background: 'rgba(0,255,255,0.12)', border: '1px solid #00ffff',
-                color: '#00ffff', textDecoration: 'none', fontSize: 12, fontWeight: 700
-              }}
-            >
-              Star Topology Actuations <ArrowRight size={14} />
-            </Link>
-            <Link
-              to="/actuations/5"
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '8px 14px', borderRadius: 10,
-                background: dark ? '#22232a' : '#f1f5f9', border: `1px solid ${dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
-                color: dark ? '#f0f0f2' : '#17181c', textDecoration: 'none', fontSize: 12, fontWeight: 700
-              }}
-            >
-              Line Topology Actuations <ArrowRight size={14} />
-            </Link>
-            <Link
-              to="/actuations/6"
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '8px 14px', borderRadius: 10,
-                background: dark ? '#22232a' : '#f1f5f9', border: `1px solid ${dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
-                color: dark ? '#f0f0f2' : '#17181c', textDecoration: 'none', fontSize: 12, fontWeight: 700
-              }}
-            >
-              Bus Topology Actuations <ArrowRight size={14} />
-            </Link>
-            <Link
-              to="/actuations/12"
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '8px 14px', borderRadius: 10,
-                background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981',
-                color: '#10b981', textDecoration: 'none', fontSize: 12, fontWeight: 700
-              }}
-            >
-              Hydroponics Actuations <ArrowRight size={14} />
-            </Link>
           </div>
         </div>
       )}

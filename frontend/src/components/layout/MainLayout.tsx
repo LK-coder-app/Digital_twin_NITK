@@ -50,13 +50,19 @@ import SmartGardenHealthPanel from '../smart-garden/SmartGardenHealthPanel';
 const Sidebar = memo(function Sidebar() {
   const { pathname } = useLocation();
   const { isAdmin } = useAuth();
-  const { globalTopologyId } = useGlobalTopology();
+  const { globalTopologyId, topologies } = useGlobalTopology();
+
+  const currentTopo = topologies.find((t: any) => t.id.toString() === globalTopologyId.toString());
+  const numId = Number(globalTopologyId);
+  const name = (currentTopo?.name || '').toLowerCase();
+  const hasActuations = [1, 5, 6, 12].includes(numId) ||
+    name.includes('star') || name.includes('line') || name.includes('bus') || name.includes('hydroponic');
 
   const nav = [
     { label: 'Live', to: `/topology/${globalTopologyId}`, Icon: Activity },
     { label: 'Dashboard', to: '/dashboard', Icon: LayoutDashboard },
     { label: 'Simulation', to: `/analytics/${globalTopologyId}`, Icon: BarChart2 },
-    { label: 'Actuations', to: `/actuations/${globalTopologyId}`, Icon: Sliders },
+    ...(hasActuations ? [{ label: 'Actuations', to: `/actuations/${globalTopologyId}`, Icon: Sliders }] : []),
   ];
 
   const adminNav = [
@@ -245,6 +251,10 @@ const TopBar = memo(function TopBar() {
   }, [pathname, globalTopologyId, setGlobalTopologyId]);
 
   const currentTopology = topologies.find(t => t.id.toString() === globalTopologyId);
+  const numId = Number(globalTopologyId);
+  const currentTopoName = (currentTopology?.name || '').toLowerCase();
+  const hasActuations = [1, 5, 6, 12].includes(numId) ||
+    currentTopoName.includes('star') || currentTopoName.includes('line') || currentTopoName.includes('bus') || currentTopoName.includes('hydroponic');
 
   const getHeaderTitle = () => {
     if (isUserManagement) return 'System Administration & User Access Control';
@@ -487,7 +497,11 @@ const TopBar = memo(function TopBar() {
                           } else if (isAnalyticsPage) {
                             targetUrl = `/analytics/${t.id}`;
                           } else if (isActuationsPage) {
-                            targetUrl = `/actuations/${t.id}`;
+                            const tNum = Number(t.id);
+                            const tName = (t.name || '').toLowerCase();
+                            const tHasActuations = [1, 5, 6, 12].includes(tNum) ||
+                              tName.includes('star') || tName.includes('line') || tName.includes('bus') || tName.includes('hydroponic');
+                            targetUrl = tHasActuations ? `/actuations/${t.id}` : `/topology/${t.id}`;
                           }
 
                           const isActive = globalTopologyId === t.id.toString();
@@ -538,20 +552,22 @@ const TopBar = memo(function TopBar() {
                 background: dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.09)',
               }} />
 
-              {/* Quick Actuations Button */}
-              <Link
-                to={`/actuations/${globalTopologyId}`}
-                title="Hardware Actuations & Relay Controls"
-                style={{
-                  ...iconBtn,
-                  textDecoration: 'none',
-                  color: pathname.startsWith('/actuations') ? '#00ffff' : iconBtn.color,
-                  borderColor: pathname.startsWith('/actuations') ? 'rgba(0,255,255,0.45)' : iconBtn.borderColor,
-                  background: pathname.startsWith('/actuations') ? (dark ? 'rgba(0,255,255,0.12)' : 'rgba(0,255,255,0.15)') : iconBtn.background,
-                }}
-              >
-                <Sliders size={16} strokeWidth={2.2} />
-              </Link>
+              {/* Quick Actuations Button - only rendered for testbeds with actuations */}
+              {hasActuations && (
+                <Link
+                  to={`/actuations/${globalTopologyId}`}
+                  title="Hardware Actuations & Relay Controls"
+                  style={{
+                    ...iconBtn,
+                    textDecoration: 'none',
+                    color: pathname.startsWith('/actuations') ? '#00ffff' : iconBtn.color,
+                    borderColor: pathname.startsWith('/actuations') ? 'rgba(0,255,255,0.45)' : iconBtn.borderColor,
+                    background: pathname.startsWith('/actuations') ? (dark ? 'rgba(0,255,255,0.12)' : 'rgba(0,255,255,0.15)') : iconBtn.background,
+                  }}
+                >
+                  <Sliders size={16} strokeWidth={2.2} />
+                </Link>
+              )}
             </>
           )}
 
