@@ -153,3 +153,4 @@ venv/
 
 .deploy.env
 ml_models/italian_basil_cv/external_basil_dataset/
+frontend/public/Digital_twin_dev.zip
