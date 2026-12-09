@@ -17,10 +17,15 @@ import { initMqttService } from './services/mqtt.service';
 import { hydroTwinEngine } from './services/hydro-twin.service';
 import { hydroAlertEngine } from './services/hydro-alert.service';
 import hydroAiRoutes from './routes/hydro-ai.routes';
+import biocircaRoutes from './routes/biocirca.routes';
+import { biocircaOrchestrator } from './services/hydro-agents/biocirca-orchestrator.service';
 import hydroCvRoutes from './routes/hydro-cv.routes';
 import actuationRoutes from './routes/actuation.routes';
 import { thingsboardActuationService } from './services/thingsboard-actuation.service';
+import { ariesVibrationService } from './services/aries-vibration.service';
+import { wizSmartPlugService } from './services/wiz-smart-plug.service';
 import { hydroCameraCvService } from './services/hydro-camera-cv.service';
+import { basilCvAgentService } from './services/basil-cv-agent.service';
 import { LineCoordinatorAgent } from './agents/Line-Coordinator.agent';
 import { BusCoordinatorAgent } from './agents/Bus-Coordinator.agent';
 import { StarCoordinatorAgent } from './agents/Star-Coordinator.agent';
@@ -132,6 +137,7 @@ app.use('/api/', apiLimiter);
 app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/hydro/ai', hydroAiRoutes);
+app.use('/api/hydro/biocirca', biocircaRoutes);
 app.use('/api/hydro', hydroCvRoutes);
 app.use('/api/actuations', actuationRoutes);
 
@@ -144,7 +150,43 @@ app.get('/api/testbeds', async (req, res) => {
 app.get('/api/testbeds/:testbedId/latest', async (req, res) => {
   const data = await testbedSyncService.getLatest(req.params.testbedId);
   if (!data) return res.status(404).json({ error: 'No data found for testbed' });
-  res.json(data);
+  res.json({
+    success: true,
+    data,
+    ...data
+  });
+});
+
+// Dedicated Hydroponics Pump API (Philips WiZ Smart Plug at 192.168.0.53)
+app.get('/api/hydro/pump', async (req, res) => {
+  try {
+    const status = await thingsboardActuationService.getDevicesStatus(12);
+    const states = thingsboardActuationService.getStates(12);
+    const motorVibration = ariesVibrationService.getMotorVibrationStatus();
+    return res.json({
+      success: true,
+      state: states['hydroponics_pump'] ?? false,
+      ip: '192.168.0.53',
+      devices: status.devices,
+      allConnected: status.allConnected,
+      motorVibration
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/hydro/pump', async (req, res) => {
+  try {
+    const { state } = req.body;
+    if (state === undefined) {
+      return res.status(400).json({ error: 'state boolean is required' });
+    }
+    const result = await thingsboardActuationService.actuate(12, 'hydroponics_pump', Boolean(state));
+    return res.json(result);
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.get('/api/testbeds/:testbedId/history', async (req, res) => {
@@ -1230,6 +1272,33 @@ httpServer.listen(PORT, () => {
   twinEngine.initDbMapping();
   alertEngine.setSocketServer(io);
   thingsboardActuationService.setSocketServer(io);
+  ariesVibrationService.setSocketServer(io);
+
+  // Proactive WiZ Smart Plug State Sync (Instantly synchronizes ARIES IoT v2 hand gesture actuations)
+  wizSmartPlugService.startBackgroundSync(1500);
+  wizSmartPlugService.onStateChange((newState: boolean) => {
+    thingsboardActuationService.setActuatorStateLocally(12, 'hydroponics_pump', newState);
+    ariesVibrationService.onPowerSwitchToggled(newState);
+
+    // Broadcast gesture toggle to all connected Digital Twin clients
+    io.emit('actuation:update', {
+      topologyId: 12,
+      actuatorKey: 'hydroponics_pump',
+      state: newState,
+      targetName: `Smart Switch (${wizSmartPlugService.getIp()})`,
+      deviceName: 'Smart Switch (192.168.0.53)',
+      hardwareConnected: true,
+      timestamp: new Date().toISOString()
+    });
+
+    const vibStatus = ariesVibrationService.getMotorVibrationStatus();
+    io.emit('hydro:vibration', vibStatus);
+    io.emit('actuation:status', {
+      topologyId: 12,
+      states: { 'hydroponics_pump': newState },
+      motorVibration: vibStatus
+    });
+  });
 
   // MQTT Broker Setup
   const { Aedes } = require('aedes');
@@ -1255,6 +1324,9 @@ httpServer.listen(PORT, () => {
       hydroTwinEngine.initDbMapping();
       hydroAlertEngine.setSocketServer(io);
       hydroCameraCvService.setSocketServer(io);
+      basilCvAgentService.setSocketServer(io);
+      basilCvAgentService.startSchedulers();
+      biocircaOrchestrator.setSocketServer(io);
 
       // Start live sync directly from Digital_twin."Testbeds" table
       testbedSyncService.setSocketServer(io);

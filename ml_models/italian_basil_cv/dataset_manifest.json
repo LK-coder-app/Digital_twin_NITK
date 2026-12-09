@@ -1,0 +1,22 @@
+{
+  "total_verified_online": 120,
+  "rejected": 1,
+  "classes": {
+    "healthy": {
+      "train": 96,
+      "val": 24
+    },
+    "yellow_leaf": {
+      "train": 96,
+      "val": 24
+    },
+    "black_spots": {
+      "train": 96,
+      "val": 24
+    },
+    "dying": {
+      "train": 96,
+      "val": 24
+    }
+  }
+}

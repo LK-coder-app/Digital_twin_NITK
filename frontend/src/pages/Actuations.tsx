@@ -4,7 +4,8 @@ import axios from 'axios';
 import { io } from 'socket.io-client';
 import {
   Power, Droplets, Zap, ShieldAlert, RotateCcw,
-  Sliders, Server, CheckCircle2, AlertTriangle, Loader2, Wifi, WifiOff
+  Sliders, Server, CheckCircle2, AlertTriangle, Loader2, Wifi, WifiOff,
+  Activity, Waves, Gauge
 } from 'lucide-react';
 import { useTheme } from '../components/ThemeProvider';
 import { useGlobalTopology } from '../components/layout/MainLayout';
@@ -51,6 +52,19 @@ export default function Actuations() {
   const [pendingKeys, setPendingKeys] = useState<{ [key: string]: boolean }>({});
   const [batchPending, setBatchPending] = useState<boolean>(false);
   const [emergencyPending, setEmergencyPending] = useState<boolean>(false);
+  const [motorVibration, setMotorVibration] = useState<any>({
+    isMotorRunning: false,
+    vibrationMmS: 0.0,
+    vibrationIntensity: 'NONE',
+    heavyThreshold: 3.5,
+    powerState: false,
+    board: 'VEGA RISC-V ARIES IoT v2 (Pipe Mounted)',
+    sensor: 'Onboard Accelerometer / Vibration Sensor',
+    placement: 'Motor Water Circulation Pipe',
+    health: 'STOPPED',
+    message: 'Power supply OFF • Motor idle with no pipe vibration (0.0 mm/s)',
+    lastUpdated: new Date().toLocaleTimeString()
+  });
 
   const [logs, setLogs] = useState<string[]>([
     `[${new Date().toLocaleTimeString()}] Actuation controller initialized. Connected to ThingsBoard Gateway (192.168.0.21:8080).`,
@@ -81,6 +95,9 @@ export default function Actuations() {
       .then(res => {
         if (res.data?.states) {
           setActuatorStates(prev => ({ ...prev, ...res.data.states }));
+        }
+        if (res.data?.motorVibration) {
+          setMotorVibration(res.data.motorVibration);
         }
         if (res.data?.devices) {
           setDeviceStatusList(res.data.devices);
@@ -122,6 +139,18 @@ export default function Actuations() {
       }
     });
 
+    socket.on('hydro:vibration', (data: any) => {
+      if (data) {
+        setMotorVibration(data);
+      }
+    });
+
+    socket.on('actuation:status', (data: any) => {
+      if (data && data.motorVibration) {
+        setMotorVibration(data.motorVibration);
+      }
+    });
+
     return () => {
       socket.disconnect();
     };
@@ -146,11 +175,11 @@ export default function Actuations() {
   const getActuatorMeta = (key: string): ActuatorMeta => {
     if (isHydro) {
       return {
-        buttonName: 'Start Pump',
-        subtext: 'Submersible Hydroponic Nutrient Pump • 24V DC',
+        buttonName: 'Hydroponics Pump',
+        subtext: 'Nutrient Circulation Pump • Smart Switch (192.168.0.53)',
         type: 'hydro',
-        tbDevice: 'Hydrophonics',
-        tbMethod: 'setPump'
+        tbDevice: 'Smart Switch (192.168.0.53)',
+        tbMethod: 'UDP 38899'
       };
     }
 
@@ -354,19 +383,25 @@ export default function Actuations() {
     const isOn = Boolean(actuatorStates[key]);
     const isPending = Boolean(pendingKeys[key]);
 
-    const activeColor = meta.type === 'pump' ? '#00ffff' : meta.type === 'valve' ? '#10b981' : '#22c55e';
-    const activeBg = meta.type === 'pump'
-      ? (dark ? 'rgba(0,255,255,0.12)' : 'rgba(0,255,255,0.18)')
-      : meta.type === 'valve'
-        ? (dark ? 'rgba(16,185,129,0.12)' : 'rgba(16,185,129,0.18)')
-        : (dark ? 'rgba(34,197,94,0.12)' : 'rgba(34,197,94,0.18)');
+    const isHydro = key === 'hydroponics_pump';
+    const isMotorVibrating = isHydro ? Boolean(motorVibration?.isMotorRunning) : isOn;
+    const isHydroFault = isHydro && isOn && !isMotorVibrating;
+
+    const activeColor = isHydroFault ? '#ef4444' : (meta.type === 'pump' ? '#00ffff' : meta.type === 'valve' ? '#10b981' : '#22c55e');
+    const activeBg = isHydroFault
+      ? (dark ? 'rgba(239,68,68,0.15)' : 'rgba(239,68,68,0.18)')
+      : (meta.type === 'pump'
+        ? (dark ? 'rgba(0,255,255,0.12)' : 'rgba(0,255,255,0.18)')
+        : meta.type === 'valve'
+          ? (dark ? 'rgba(16,185,129,0.12)' : 'rgba(16,185,129,0.18)')
+          : (dark ? 'rgba(34,197,94,0.12)' : 'rgba(34,197,94,0.18)'));
 
     return (
       <div
         key={key}
         style={{
           background: dark ? '#22232a' : '#f8fafc',
-          border: `1.5px solid ${isOn ? activeColor : (dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)')}`,
+          border: `1.5px solid ${isHydroFault ? '#ef4444' : (isOn ? activeColor : (dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)'))}`,
           borderRadius: 14,
           padding: 16,
           display: 'flex',
@@ -376,7 +411,7 @@ export default function Actuations() {
           position: 'relative',
           overflow: 'hidden',
           transition: 'all 0.18s ease',
-          boxShadow: isOn ? `0 0 16px ${isOn ? (dark ? 'rgba(0,255,255,0.15)' : 'rgba(0,255,255,0.25)') : 'none'}` : 'none',
+          boxShadow: isHydroFault ? '0 0 16px rgba(239,68,68,0.25)' : (isOn ? `0 0 16px ${isOn ? (dark ? 'rgba(0,255,255,0.15)' : 'rgba(0,255,255,0.25)') : 'none'}` : 'none'),
         }}
       >
         {/* Glow corner when active */}
@@ -393,11 +428,11 @@ export default function Actuations() {
               width: 36, height: 36, borderRadius: 10,
               background: isOn ? activeBg : (dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'),
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: isOn ? activeColor : (dark ? '#9ca3af' : '#6b7280'),
-              border: `1px solid ${isOn ? activeColor : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)')}`,
+              color: isHydroFault ? '#ef4444' : (isOn ? activeColor : (dark ? '#9ca3af' : '#6b7280')),
+              border: `1px solid ${isHydroFault ? '#ef4444' : (isOn ? activeColor : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'))}`,
               transition: 'all 0.18s ease'
             }}>
-              {meta.type === 'valve' ? <Droplets size={18} /> : <Power size={18} />}
+              {meta.type === 'valve' ? <Droplets size={18} /> : (isHydro && isHydroFault ? <AlertTriangle size={18} color="#ef4444" /> : <Power size={18} />)}
             </div>
             <div>
               <div style={{
@@ -417,25 +452,29 @@ export default function Actuations() {
           <div style={{
             display: 'flex', alignItems: 'center', gap: 5,
             padding: '3px 8px', borderRadius: 6,
-            background: isOn ? (dark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.15)') : (dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'),
-            border: `1px solid ${isOn ? '#10b981' : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)')}`,
+            background: isHydroFault
+              ? (dark ? 'rgba(239,68,68,0.2)' : 'rgba(239,68,68,0.15)')
+              : (isOn ? (dark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.15)') : (dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)')),
+            border: `1px solid ${isHydroFault ? '#ef4444' : (isOn ? '#10b981' : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'))}`,
           }}>
             <span style={{
               width: 6, height: 6, borderRadius: '50%',
-              background: isOn ? '#10b981' : (dark ? '#6b7280' : '#9ca3af'),
-              boxShadow: isOn ? '0 0 8px #10b981' : 'none'
+              background: isHydroFault ? '#ef4444' : (isOn ? '#10b981' : (dark ? '#6b7280' : '#9ca3af')),
+              boxShadow: isHydroFault ? '0 0 8px #ef4444' : (isOn ? '0 0 8px #10b981' : 'none')
             }} />
             <span style={{
               fontSize: 10, fontWeight: 800,
-              color: isOn ? '#10b981' : (dark ? '#9ca3af' : '#6b7280'),
+              color: isHydroFault ? '#ef4444' : (isOn ? '#10b981' : (dark ? '#9ca3af' : '#6b7280')),
               textTransform: 'uppercase'
             }}>
-              {isOn ? (meta.type === 'valve' ? 'OPEN' : 'RUNNING') : (meta.type === 'valve' ? 'CLOSED' : 'STOPPED')}
+              {isHydro
+                ? (isOn ? (isMotorVibrating ? 'MOTOR RUNNING' : 'MALFUNCTION (NO VIBRATION)') : 'STOPPED')
+                : (isOn ? (meta.type === 'valve' ? 'OPEN' : 'RUNNING') : (meta.type === 'valve' ? 'CLOSED' : 'STOPPED'))}
             </span>
           </div>
         </div>
 
-        {/* ThingsBoard Device Target Badge */}
+        {/* Device Target Badge */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           fontSize: 10, padding: '4px 8px', borderRadius: 6,
@@ -444,11 +483,11 @@ export default function Actuations() {
           color: dark ? '#94a3b8' : '#64748b'
         }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <Server size={10} color="#00ffff" />
-            <span>{meta.tbDevice}</span>
+            {meta.type === 'hydro' ? <Wifi size={10} color="#10b981" /> : <Server size={10} color="#00ffff" />}
+            <span style={{ fontWeight: 700, color: meta.type === 'hydro' ? '#10b981' : undefined }}>{meta.tbDevice}</span>
           </span>
-          <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#38bdf8' }}>
-            RPC: {meta.tbMethod}()
+          <span style={{ fontFamily: 'monospace', fontWeight: 700, color: meta.type === 'hydro' ? '#10b981' : '#38bdf8' }}>
+            {meta.type === 'hydro' ? 'Smart Switch IP (192.168.0.53)' : `RPC: ${meta.tbMethod}()`}
           </span>
         </div>
 
@@ -458,17 +497,19 @@ export default function Actuations() {
           disabled={isPending}
           style={{
             width: '100%', height: 42, borderRadius: 10,
-            border: `1px solid ${isOn ? activeColor : (dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)')}`,
+            border: `1px solid ${isHydroFault ? '#ef4444' : (isOn ? activeColor : (dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)'))}`,
             background: isPending
               ? (dark ? '#2b2c34' : '#e2e8f0')
-              : isOn
-                ? (meta.type === 'pump' ? 'linear-gradient(135deg, #00ffff 0%, #0284c7 100%)' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)')
-                : (dark ? '#1c1d22' : '#ffffff'),
-            color: isPending ? '#94a3b8' : (isOn ? '#000000' : (dark ? '#f0f0f2' : '#17181c')),
+              : isHydroFault
+                ? 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)'
+                : isOn
+                  ? (meta.type === 'pump' ? 'linear-gradient(135deg, #00ffff 0%, #0284c7 100%)' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)')
+                  : (dark ? '#1c1d22' : '#ffffff'),
+            color: isPending ? '#94a3b8' : (isOn ? '#ffffff' : (dark ? '#f0f0f2' : '#17181c')),
             fontWeight: 800, fontSize: 13,
             cursor: isPending ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            boxShadow: isOn && !isPending ? `0 4px 14px ${meta.type === 'pump' ? 'rgba(0,255,255,0.30)' : 'rgba(16,185,129,0.30)'}` : 'none',
+            boxShadow: isOn && !isPending ? `0 4px 14px ${isHydroFault ? 'rgba(239,68,68,0.30)' : (meta.type === 'pump' ? 'rgba(0,255,255,0.30)' : 'rgba(16,185,129,0.30)')}` : 'none',
             transition: 'all 0.15s ease',
             opacity: isPending ? 0.7 : 1
           }}
@@ -484,7 +525,14 @@ export default function Actuations() {
           ) : (
             <>
               <Power size={15} strokeWidth={2.5} />
-              <span>{isOn ? `STOP ${meta.buttonName.toUpperCase()}` : `START ${meta.buttonName.toUpperCase()}`}</span>
+              <span>
+                {isHydro
+                  ? (isOn
+                      ? (isMotorVibrating ? 'MOTOR RUNNING • CLICK TO STOP' : '⚠️ SWITCH ON • MOTOR OFF (CLICK TO STOP)')
+                      : 'SWITCH POWER ON'
+                    )
+                  : (isOn ? `STOP ${meta.buttonName.toUpperCase()}` : `START ${meta.buttonName.toUpperCase()}`)}
+              </span>
             </>
           )}
         </button>
@@ -523,7 +571,7 @@ export default function Actuations() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 16, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
-                Hardware Actuation & ThingsBoard Control
+                {isHydro ? 'Hydroponics Pump Smart Switch Control' : 'Hardware Actuation & ThingsBoard Control'}
               </span>
               <span style={{
                 fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 6,
@@ -533,11 +581,13 @@ export default function Actuations() {
                 display: 'flex', alignItems: 'center', gap: 4
               }}>
                 {allDevicesConnected ? <CheckCircle2 size={11} /> : <AlertTriangle size={11} />}
-                {allDevicesConnected ? 'THINGSBOARD HARDWARE ONLINE' : 'THINGSBOARD ATTRIBUTES SYNCED'}
+                {isHydro 
+                  ? (allDevicesConnected ? 'SMART SWITCH ONLINE (192.168.0.53)' : 'SMART SWITCH READY')
+                  : (allDevicesConnected ? 'THINGSBOARD HARDWARE ONLINE' : 'THINGSBOARD ATTRIBUTES SYNCED')}
               </span>
             </div>
             <div style={{ fontSize: 12, color: dark ? '#9ca3af' : '#64748b', marginTop: 2 }}>
-              {currentTopology?.name || 'Active Testbed'} • Direct RPC & attribute dispatch to physical testbed relays
+              {isHydro ? 'Smart Switch Direct IP Actuation • 192.168.0.53 (Port 38899)' : `${currentTopology?.name || 'Active Testbed'} • Direct RPC & attribute dispatch to physical testbed relays`}
             </div>
           </div>
         </div>
@@ -602,24 +652,30 @@ export default function Actuations() {
         </div>
       )}
 
-      {/* ThingsBoard Connection Banner */}
+      {/* Connection Banner */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10,
         padding: '10px 16px', borderRadius: 12,
-        background: dark ? 'rgba(0,255,255,0.06)' : 'rgba(2,132,199,0.06)',
-        border: `1px solid ${dark ? 'rgba(0,255,255,0.18)' : 'rgba(2,132,199,0.18)'}`,
-        color: dark ? '#93c5fd' : '#0369a1',
+        background: isHydro 
+          ? (dark ? 'rgba(16,185,129,0.06)' : 'rgba(16,185,129,0.08)')
+          : (dark ? 'rgba(0,255,255,0.06)' : 'rgba(2,132,199,0.06)'),
+        border: `1px solid ${isHydro ? (dark ? 'rgba(16,185,129,0.22)' : 'rgba(16,185,129,0.3)') : (dark ? 'rgba(0,255,255,0.18)' : 'rgba(2,132,199,0.18)')}`,
+        color: isHydro ? (dark ? '#6ee7b7' : '#047857') : (dark ? '#93c5fd' : '#0369a1'),
         fontSize: 12, fontWeight: 600
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Server size={16} color="#00ffff" />
+          {isHydro ? <Wifi size={16} color="#10b981" /> : <Server size={16} color="#00ffff" />}
           <span>
-            Target Server: <strong>http://192.168.0.21:8080</strong> (ThingsBoard Enterprise IoT) • Mapped to {isLine ? 'Outlet1 & WF_solenoid' : isStar ? 'Outlet2 & WF_Solenoid_1' : isBus ? 'Outlet3 & WF_Solenoid_2' : 'Hydrophonics'}
+            {isHydro ? (
+              <>Target Hardware: <strong>Smart Switch (IP: 192.168.0.53)</strong> • Local Port 38899 Direct Control</>
+            ) : (
+              <>Target Server: <strong>http://192.168.0.21:8080</strong> (ThingsBoard Enterprise IoT) • Mapped to {isLine ? 'Outlet1 & WF_solenoid' : isStar ? 'Outlet2 & WF_Solenoid_1' : 'Outlet3 & WF_Solenoid_2'}</>
+            )}
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#10b981', fontWeight: 700 }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} />
-          <span>ThingsBoard REST & Attribute Channel Active</span>
+          <span>{isHydro ? 'Smart Switch Direct IP Channel Active' : 'ThingsBoard REST & Attribute Channel Active'}</span>
         </div>
       </div>
 
@@ -762,23 +818,318 @@ export default function Actuations() {
         </div>
       ) : (
         /* =================================================================
-           HYDROPONICS ACTUATION SECTION (1 PUMP SWITCH)
+           HYDROPONICS ACTUATION SECTION (SMART SWITCH 192.168.0.53)
            ================================================================= */
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div style={cardStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <div>
                 <span style={{ fontSize: 14, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
-                  Hydroponics Circulation & Nutrient Delivery (1 Channel)
+                  Hydroponics Circulation & Nutrient Delivery (Smart Switch)
                 </span>
                 <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b' }}>
-                  Single primary pump controlling nutrient circulation across hydroponic channels mapped to ThingsBoard device "Hydrophonics"
+                  Direct local control to Smart Switch at 192.168.0.53 (Port 38899)
                 </div>
               </div>
             </div>
 
-            <div style={{ maxWidth: 420 }}>
+            <div style={{ maxWidth: 460, marginBottom: 20 }}>
               {renderActuatorButton('hydroponics_pump')}
+            </div>
+
+            {/* =================================================================
+               ARIES IoT v2 • PIPE VIBRATION & MOTOR RUNNING VERIFICATION
+               ================================================================= */}
+            <div style={{
+              padding: '16px 20px',
+              borderRadius: 12,
+              background: dark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(248, 250, 252, 0.95)',
+              border: `1px solid ${
+                motorVibration?.health === 'RUNNING' ? 'rgba(16, 185, 129, 0.4)' :
+                motorVibration?.health === 'FAULT_NO_VIBRATION' ? 'rgba(239, 68, 68, 0.5)' :
+                dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+              }`,
+              boxShadow: motorVibration?.health === 'RUNNING' ? '0 0 20px rgba(16, 185, 129, 0.12)' : 'none',
+              transition: 'all 0.3s ease'
+            }}>
+              {/* Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{
+                    width: 34, height: 34, borderRadius: 8,
+                    background: motorVibration?.health === 'RUNNING' ? 'rgba(16, 185, 129, 0.18)' :
+                                motorVibration?.health === 'FAULT_NO_VIBRATION' ? 'rgba(239, 68, 68, 0.18)' :
+                                dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    border: `1px solid ${
+                      motorVibration?.health === 'RUNNING' ? '#10b981' :
+                      motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' :
+                      'transparent'
+                    }`
+                  }}>
+                    <Activity size={18} color={
+                      motorVibration?.health === 'RUNNING' ? '#10b981' :
+                      motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' :
+                      (dark ? '#9ca3af' : '#64748b')
+                    } />
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: 13, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
+                        ARIES IoT v2 • Motor Pipe Vibration Verification
+                      </span>
+                      <span style={{
+                        fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 4,
+                        background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.3)'
+                      }}>
+                        Pipe-Mounted Sensor
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b', marginTop: 1 }}>
+                      Identifies physical motor rotation & flow via pipe mechanical vibration even if power supply is ON
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Diagnostic Status Badge */}
+                <div style={{
+                  padding: '6px 12px',
+                  borderRadius: 20,
+                  fontSize: 11,
+                  fontWeight: 800,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  background: motorVibration?.health === 'RUNNING' ? 'rgba(16, 185, 129, 0.2)' :
+                              motorVibration?.health === 'FAULT_NO_VIBRATION' ? 'rgba(239, 68, 68, 0.2)' :
+                              dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  color: motorVibration?.health === 'RUNNING' ? '#10b981' :
+                         motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' :
+                         (dark ? '#9ca3af' : '#64748b'),
+                  border: `1px solid ${
+                    motorVibration?.health === 'RUNNING' ? '#10b981' :
+                    motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' :
+                    dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                  }`
+                }}>
+                  <div style={{
+                    width: 7, height: 7, borderRadius: '50%',
+                    background: motorVibration?.health === 'RUNNING' ? '#10b981' :
+                                motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' :
+                                '#6b7280',
+                    boxShadow: motorVibration?.health === 'RUNNING' ? '0 0 8px #10b981' : 'none'
+                  }} />
+                  {motorVibration?.health === 'RUNNING' ? 'MOTOR IS RUNNING (Heavy Vibrations)' :
+                   motorVibration?.health === 'FAULT_NO_VIBRATION' ? 'FAULT: POWER ON BUT MOTOR NOT RUNNING' :
+                   'MOTOR STOPPED'}
+                </div>
+              </div>
+
+              {/* Telemetry Metric Cards */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14 }}>
+                {/* 1. Electrical Power Supply */}
+                <div style={{
+                  padding: '10px 14px', borderRadius: 8,
+                  background: dark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+                  border: `1px solid ${dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'}`
+                }}>
+                  <div style={{ fontSize: 10, color: dark ? '#9ca3af' : '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                    1. Power Supply Switch
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                    <Zap size={14} color={actuatorStates['hydroponics_pump'] ? '#10b981' : '#6b7280'} />
+                    <span style={{
+                      fontSize: 14, fontWeight: 800,
+                      color: actuatorStates['hydroponics_pump'] ? '#10b981' : (dark ? '#9ca3af' : '#64748b')
+                    }}>
+                      {actuatorStates['hydroponics_pump'] ? 'POWER ON' : 'POWER OFF'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 10, color: dark ? '#6b7280' : '#94a3b8', marginTop: 2 }}>
+                    WiZ Plug • 192.168.0.53
+                  </div>
+                </div>
+
+                {/* 2. Physical Vibration Level */}
+                <div style={{
+                  padding: '10px 14px', borderRadius: 8,
+                  background: dark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+                  border: `1px solid ${dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'}`
+                }}>
+                  <div style={{ fontSize: 10, color: dark ? '#9ca3af' : '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                    2. Pipe Vibration Sensor
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                    <Waves size={14} color={motorVibration?.isMotorRunning ? '#00ffff' : '#6b7280'} />
+                    <span style={{ fontSize: 14, fontWeight: 800, color: motorVibration?.isMotorRunning ? '#00ffff' : (dark ? '#9ca3af' : '#64748b') }}>
+                      {motorVibration?.vibrationMmS ?? 0.0} <span style={{ fontSize: 10, fontWeight: 600 }}>m/s&sup2;</span>
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 10, color: dark ? '#6b7280' : '#94a3b8', marginTop: 2 }}>
+                    Intensity: <strong style={{ color: motorVibration?.isMotorRunning ? '#10b981' : '#9ca3af' }}>{motorVibration?.vibrationIntensity || 'NONE'}</strong> (Threshold: &ge; 1.50 m/s&sup2;)
+                  </div>
+                </div>
+
+                {/* 3. Physical Flow / Rotation Verdict */}
+                <div style={{
+                  padding: '10px 14px', borderRadius: 8,
+                  background: dark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+                  border: `1px solid ${dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'}`
+                }}>
+                  <div style={{ fontSize: 10, color: dark ? '#9ca3af' : '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                    3. Physical Motor State
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                    <Gauge size={14} color={motorVibration?.isMotorRunning ? '#10b981' : motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' : '#6b7280'} />
+                    <span style={{
+                      fontSize: 14, fontWeight: 800,
+                      color: motorVibration?.isMotorRunning ? '#10b981' : motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' : (dark ? '#9ca3af' : '#64748b')
+                    }}>
+                      {motorVibration?.isMotorRunning ? 'PUMP ON' : 'STOPPED'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 10, color: dark ? '#6b7280' : '#94a3b8', marginTop: 2 }}>
+                    Verified by Pipe Mounting
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic Vibration Waveform Bar Visualizer */}
+              <div style={{
+                padding: '10px 14px', borderRadius: 8,
+                background: dark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.03)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, color: dark ? '#9ca3af' : '#64748b', textTransform: 'uppercase' }}>
+                    Real-Time Pipe Vibration Waveform:
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 20 }}>
+                    {[12, 18, 24, 15, 22, 28, 19, 26, 14, 20].map((h, idx) => {
+                      const activeH = motorVibration?.isMotorRunning ? Math.min(20, Math.max(4, (h * (motorVibration?.vibrationMmS || 8)) / 10)) : 3;
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            width: 3,
+                            height: activeH,
+                            borderRadius: 1.5,
+                            background: motorVibration?.isMotorRunning ? '#10b981' : (dark ? '#374151' : '#cbd5e1'),
+                            transition: 'height 0.25s ease'
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Diagnostics Explanatory Message */}
+                <div style={{ fontSize: 10, color: dark ? '#9ca3af' : '#64748b', textAlign: 'right' }}>
+                  {motorVibration?.message || 'Ready for actuation.'}
+                </div>
+              </div>
+
+              {/* Status Alert Banners */}
+              {motorVibration?.health === 'FAULT_NO_VIBRATION' && (
+                <div style={{
+                  marginTop: 12, padding: '12px 16px', borderRadius: 8,
+                  background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444',
+                  display: 'flex', alignItems: 'center', gap: 10
+                }}>
+                  <AlertTriangle size={20} color="#ef4444" style={{ flexShrink: 0 }} />
+                  <div style={{ fontSize: 12, color: dark ? '#fca5a5' : '#b91c1c', lineHeight: 1.4 }}>
+                    <strong>CRITICAL MALFUNCTION DETECTED:</strong> WiZ Smart Switch (192.168.0.53) power relay is <strong>ON</strong>, but pipe mechanical vibration is <strong>LOW/ZERO ({motorVibration?.vibrationMmS ?? 0.1} mm/s &lt; 3.5 mm/s threshold)</strong>. Motor is NOT circulating nutrient water! Check motor power connection, impeller blockage, or airlock failure.
+                  </div>
+                </div>
+              )}
+
+              {motorVibration?.health === 'RUNNING' && (
+                <div style={{
+                  marginTop: 12, padding: '12px 16px', borderRadius: 8,
+                  background: 'rgba(16, 185, 129, 0.15)', border: '1px solid #10b981',
+                  display: 'flex', alignItems: 'center', gap: 10
+                }}>
+                  <CheckCircle2 size={20} color="#10b981" style={{ flexShrink: 0 }} />
+                  <div style={{ fontSize: 12, color: dark ? '#6ee7b7' : '#047857', lineHeight: 1.4 }}>
+                    <strong>MOTOR CONFIRMED ACTIVE:</strong> Continuous heavy mechanical vibrations (<strong>{motorVibration?.vibrationMmS} mm/s RMS</strong>) verified by ARIES IoT v2 pipe sensor. Hydroponics circulation is running normally.
+                  </div>
+                </div>
+              )}
+
+              {/* Physical Vibration Sensor Verification & Simulation Controls */}
+              <div style={{
+                marginTop: 14, paddingTop: 14,
+                borderTop: `1px solid ${dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
+                display: 'flex', flexDirection: 'column', gap: 10
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: dark ? '#9ca3af' : '#64748b' }}>
+                    PHYSICAL MOTOR COUPLING / SENSOR OVERRIDE (Test Pipe Vibration Scenarios):
+                  </span>
+                  <span style={{ fontSize: 10, color: '#3b82f6', fontWeight: 700 }}>
+                    Heavy Vibration Threshold: &gt; 3.5 mm/s
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                  <button
+                    onClick={() => {
+                      axios.post(`${BACKEND_URL}/api/actuations/12/vibration/coupling`, { coupled: true })
+                        .then(res => { if (res.data?.data) setMotorVibration(res.data.data); })
+                        .catch(() => {});
+                    }}
+                    style={{
+                      padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 700,
+                      background: motorVibration?.isMotorRunning ? 'rgba(16, 185, 129, 0.25)' : (dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'),
+                      border: `1px solid ${motorVibration?.isMotorRunning ? '#10b981' : (dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)')}`,
+                      color: motorVibration?.isMotorRunning ? '#10b981' : (dark ? '#9ca3af' : '#64748b'),
+                      cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6
+                    }}
+                  >
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981' }} />
+                    🟢 Set Motor Spinning (8.2 mm/s Heavy Vibration)
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      axios.post(`${BACKEND_URL}/api/actuations/12/vibration/coupling`, { coupled: false })
+                        .then(res => { if (res.data?.data) setMotorVibration(res.data.data); })
+                        .catch(() => {});
+                    }}
+                    style={{
+                      padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 700,
+                      background: motorVibration?.health === 'FAULT_NO_VIBRATION' ? 'rgba(239, 68, 68, 0.25)' : (dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'),
+                      border: `1px solid ${motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' : (dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)')}`,
+                      color: motorVibration?.health === 'FAULT_NO_VIBRATION' ? '#ef4444' : (dark ? '#9ca3af' : '#64748b'),
+                      cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6
+                    }}
+                  >
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#ef4444' }} />
+                    🔴 Set Motor Stalled / Unplugged (0.1 mm/s No Vibration)
+                  </button>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
+                    <span style={{ fontSize: 10, color: dark ? '#9ca3af' : '#64748b', fontWeight: 600 }}>Adjust Vibration:</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="12"
+                      step="0.1"
+                      value={motorVibration?.vibrationMmS ?? 0}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        axios.post(`${BACKEND_URL}/api/actuations/12/vibration`, { vibration: val })
+                          .then(res => { if (res.data?.data) setMotorVibration(res.data.data); })
+                          .catch(() => {});
+                      }}
+                      style={{ width: 90, cursor: 'pointer' }}
+                    />
+                    <span style={{ fontSize: 11, fontWeight: 800, color: motorVibration?.isMotorRunning ? '#10b981' : '#ef4444', minWidth: 55 }}>
+                      {motorVibration?.vibrationMmS ?? 0.0} mm/s
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

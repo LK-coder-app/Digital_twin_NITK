@@ -551,7 +551,13 @@ export default function ModelViewer({ url = '/test.glb', isPumpOn: propIsPumpOn,
     if (onPumpToggle) {
       onPumpToggle(!isFlowing);
     } else if (isHydro) {
-      hydroState.togglePump(!isFlowing);
+      const nextState = !isFlowing;
+      hydroState.togglePump(nextState);
+      axios.post(`${BACKEND_URL}/api/actuations/control`, {
+        topologyId: 12,
+        actuatorKey: 'hydroponics_pump',
+        state: nextState
+      }).catch(err => console.warn('Could not sync WiZ pump actuation:', err.message));
     } else {
       setInternalFlowing(!internalFlowing);
     }
@@ -580,12 +586,20 @@ export default function ModelViewer({ url = '/test.glb', isPumpOn: propIsPumpOn,
       .catch(() => {});
   }, []);
 
-  // Fetch live hydroponic database telemetry
+  // Fetch live hydroponic database telemetry & WiZ smart plug state
   useEffect(() => {
     if (!isHydro) return;
     const fetchTelemetry = () => {
       axios.get(`${BACKEND_URL}/api/testbeds/hydroponics/latest`)
-        .then(res => setHydroDbTelemetry(res.data))
+        .then(res => setHydroDbTelemetry(res.data?.data || res.data))
+        .catch(() => {});
+
+      axios.get(`${BACKEND_URL}/api/actuations/12/status`)
+        .then(res => {
+          if (res.data?.states?.hydroponics_pump !== undefined) {
+            hydroState.togglePump(Boolean(res.data.states.hydroponics_pump));
+          }
+        })
         .catch(() => {});
     };
     fetchTelemetry();
@@ -820,7 +834,7 @@ export default function ModelViewer({ url = '/test.glb', isPumpOn: propIsPumpOn,
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-white/5">
-              <span>Light Layers: L1: 369 | L2: 285 | L3: 184 lx</span>
+              <span>Light Layers: L1: {hydroDbTelemetry?.light_layer_1 ?? 116.6} | L2: {hydroDbTelemetry?.light_layer_2 ?? 88.5} | L3: {hydroDbTelemetry?.light_layer_3 ?? 57.0} lx</span>
               <span className="text-emerald-400 font-mono font-bold">120 Pots Active</span>
             </div>
           </div>

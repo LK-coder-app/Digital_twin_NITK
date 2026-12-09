@@ -1,0 +1,150 @@
+[
+  {
+    "file": "page_001.png",
+    "tag": "1. CSRL Digital Twin Platform - Login Page"
+  },
+  {
+    "file": "page_002.jpg",
+    "tag": "2. Indoor Air Quality Testbed (Device 2: Office & Server Pod) - 3D Model & Live Twin Page"
+  },
+  {
+    "file": "page_003.png",
+    "tag": "3. Indoor Air Quality Testbed (Device 2: Office & Server Pod) - Telemetry Data Dashboard Page"
+  },
+  {
+    "file": "page_004.jpg",
+    "tag": "4. Indoor Air Quality Testbed (Device 2: Office & Server Pod) - Simulation & Dispersion Page"
+  },
+  {
+    "file": "page_005.jpg",
+    "tag": "5. Indoor Air Quality Testbed (Device 1: Research Lab & Cleanroom) - 3D Model & Live Twin Page"
+  },
+  {
+    "file": "page_006.png",
+    "tag": "6. Indoor Air Quality Testbed (Device 1: Research Lab & Cleanroom) - Telemetry Data Dashboard Page"
+  },
+  {
+    "file": "page_007.jpg",
+    "tag": "7. Indoor Air Quality Testbed (Device 1: Research Lab & Cleanroom) - Simulation & Dispersion Page"
+  },
+  {
+    "file": "page_008.jpg",
+    "tag": "8. Outdoor Air Quality Testbed (Device 2: Campus Perimeter Node) - 3D Model & Live Twin Page"
+  },
+  {
+    "file": "page_009.png",
+    "tag": "9. Outdoor Air Quality Testbed (Device 2: Campus Perimeter Node) - Telemetry Data Dashboard Page"
+  },
+  {
+    "file": "page_010.jpg",
+    "tag": "10. Outdoor Air Quality Testbed (Device 2: Campus Perimeter Node) - Simulation & Dispersion Page"
+  },
+  {
+    "file": "page_011.jpg",
+    "tag": "11. Outdoor Air Quality Testbed (Device 1: Rooftop / Urban Mast) - 3D Model & Live Twin Page"
+  },
+  {
+    "file": "page_012.png",
+    "tag": "12. Outdoor Air Quality Testbed (Device 1: Rooftop / Urban Mast) - Telemetry Data Dashboard Page"
+  },
+  {
+    "file": "page_013.jpg",
+    "tag": "13. Outdoor Air Quality Testbed (Device 1: Rooftop / Urban Mast) - Simulation & Dispersion Page"
+  },
+  {
+    "file": "page_014.jpg",
+    "tag": "14. Smart Hydroponic Research System - 3D Rig Twin & Live Telemetry HUD Page"
+  },
+  {
+    "file": "page_015.jpg",
+    "tag": "15. Smart Hydroponic Research System - Live CV Cameras & Foliar Phenotyping Page"
+  },
+  {
+    "file": "page_016.jpg",
+    "tag": "16. Smart Hydroponic Research System - Data Dashboard & BioCirca-Hydro 6-Agent Cockpit Page"
+  },
+  {
+    "file": "page_017.jpg",
+    "tag": "17. Smart Hydroponic Research System - GreenTwin Simulation & MAS-1 Scenario Lab Page"
+  },
+  {
+    "file": "page_018.jpg",
+    "tag": "18. Smart Hydroponic Research System - Pump Actuation & ARIES Vibration Verification Page"
+  },
+  {
+    "file": "page_019.jpg",
+    "tag": "19. Smart Garden & Precision Irrigation Testbed - 3D Solar Twin & Live Telemetry Page"
+  },
+  {
+    "file": "page_020.png",
+    "tag": "20. Smart Garden & Precision Irrigation Testbed - Telemetry Data Dashboard Page"
+  },
+  {
+    "file": "page_021.png",
+    "tag": "21. Smart Garden & Precision Irrigation Testbed - Telemetry Data Dashboard Page (View 2)"
+  },
+  {
+    "file": "page_022.jpg",
+    "tag": "22. Smart Garden & Precision Irrigation Testbed - Agrivoltaic Simulation Page"
+  },
+  {
+    "file": "page_023.jpg",
+    "tag": "23. Smart Water Distribution Testbed (Bus Topology) - Live Twin & Hydraulic Model Page"
+  },
+  {
+    "file": "page_024.png",
+    "tag": "24. Smart Water Distribution Testbed (Bus Topology) - Telemetry Data Dashboard Page"
+  },
+  {
+    "file": "page_025.jpg",
+    "tag": "25. Smart Water Distribution Testbed (Bus Topology) - Simulation & Sandbox Page"
+  },
+  {
+    "file": "page_026.jpg",
+    "tag": "26. Smart Water Distribution Testbed (Bus Topology) - Actuations & Hardware Controls Page"
+  },
+  {
+    "file": "page_027.jpg",
+    "tag": "27. Smart Water Distribution Testbed (Line Topology) - Live Twin & Hydraulic Model Page"
+  },
+  {
+    "file": "page_028.png",
+    "tag": "28. Smart Water Distribution Testbed (Line Topology) - Telemetry Data Dashboard Page"
+  },
+  {
+    "file": "page_029.jpg",
+    "tag": "29. Smart Water Distribution Testbed (Line Topology) - Simulation & Sandbox Page"
+  },
+  {
+    "file": "page_030.jpg",
+    "tag": "30. Smart Water Distribution Testbed (Line Topology) - Actuations & Hardware Controls Page"
+  },
+  {
+    "file": "page_031.jpg",
+    "tag": "31. Smart Water Distribution Testbed (Star Topology) - Live Twin & Hydraulic Model Page"
+  },
+  {
+    "file": "page_032.png",
+    "tag": "32. Smart Water Distribution Testbed (Star Topology) - Telemetry Data Dashboard Page"
+  },
+  {
+    "file": "page_033.jpg",
+    "tag": "33. Smart Water Distribution Testbed (Star Topology) - Simulation & Sandbox Page"
+  },
+  {
+    "file": "page_034.jpg",
+    "tag": "34. Smart Water Distribution Testbed (Star Topology) - Actuations & Hardware Controls Page"
+  },
+  {
+    "file": "page_035.jpg",
+    "tag": "35. Topologies Management & Testbed Directory Page"
+  },
+  {
+    "file": "page_036.png",
+    "tag": "36. System Administration - User Directory & Access Control Page"
+  },
+  {
+    "file": "page_037.jpg",
+    "tag": "37. Sensor Catalog & Telemetry Configuration Page"
+  }
+]

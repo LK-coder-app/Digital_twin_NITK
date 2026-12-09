@@ -213,20 +213,29 @@ class HydroSlotTracker:
         x1, y1, x2, y2 = slot["box"]
         h, w = img_bgr.shape[:2]
 
-        # Expand ROI slightly to capture leaf spread
-        pad_x = int((x2 - x1) * 0.35)
-        pad_y = int((y2 - y1) * 0.35)
-        rx1, ry1 = max(0, x1 - pad_x), max(0, y1 - pad_y)
-        rx2, ry2 = min(w, x2 + pad_x), min(h, y2 + pad_y)
+        # Evaluate the core registered slot box (avoid expanding into adjacent blue pipes)
+        rx1, ry1 = max(0, x1), max(0, y1)
+        rx2, ry2 = min(w, x2), min(h, y2)
 
         roi = img_bgr[ry1:ry2, rx1:rx2]
         if roi.size == 0:
             return "empty", 0.0, None, 0.5
 
-        # 1. Excess Green Index (ExG = 2G - R - B)
+        # 1. Strict Green Foliage Check (ExG + RGB dominance + HSV hue/saturation)
+        # Prevents bright grow lights / reflections on blue PVC pipes or white frames from triggering PLANTED
         b, g, r = cv2.split(roi.astype(np.float32))
         exg = 2 * g - r - b
-        veg_mask = (exg > 25).astype(np.uint8) * 255
+        hsv_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+        h_ch, s_ch, v_ch = cv2.split(hsv_roi)
+        veg_mask = (
+            (exg > 20) &
+            (g > r + 6) &
+            (g > b + 10) &
+            (h_ch >= 22) & (h_ch <= 58) &
+            (s_ch >= 50) &
+            (v_ch >= 35)
+        ).astype(np.uint8) * 255
+        veg_mask = cv2.morphologyEx(veg_mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         veg_pixels = int(np.count_nonzero(veg_mask))
         roi_area = (rx2 - rx1) * (ry2 - ry1)
         veg_ratio = veg_pixels / max(1.0, roi_area)
@@ -240,9 +249,8 @@ class HydroSlotTracker:
         aperture_darkness = cv2.mean(gray_roi, mask=aperture_mask)[0]
 
         # Decision threshold:
-        # A slot is PLANTED only if significant green vegetative leaf canopy (ExG > 25) is detected
-        # Empty slots with reflections/ambient light remain EMPTY
-        is_planted = (veg_pixels > 500 and veg_ratio > 0.20)
+        # A slot is PLANTED when real green plant foliage (>200 px, >2.5% of core slot) is present
+        is_planted = (veg_pixels > 200 and veg_ratio > 0.025)
 
         if is_planted:
             status = "occupied"
@@ -358,37 +366,50 @@ class HydroSlotTracker:
             is_occupied = status == "occupied"
 
             if is_occupied:
-                # ── ACCURATE GREEN BOUNDING BOX FOR DETECTED PLANT ────
-                plant_id = slot.get("active_plant_id") or slot.get("default_plant_id") or f"PLANT_{slot_num}"
-                conf = slot.get("confidence", 0.95)
-                slot_radius = max(18, int(major / 2.0))
+                # ── GENERAL CV MODEL: BOUND INDIVIDUAL LEAVES & CLASSIFY PLANT IN OCCUPIED SLOT ────
+                rx1 = max(0, x1 - 24)
+                ry1 = max(0, y1 - 24)
+                rx2 = min(w, x2 + 24)
+                ry2 = min(h, y2 + 24)
+                crop = img_bgr[ry1:ry2, rx1:rx2]
 
-                # Snug plant canopy bounding box
-                leaf_span = int(slot_radius * 1.45)
-                px1 = max(0, cx - leaf_span)
-                py1 = max(0, cy - leaf_span)
-                px2 = min(w, cx + leaf_span)
-                py2 = min(h, cy + leaf_span)
+                leaf_boxes_global = []
+                leaf_polys_global = []
+                disease_cls = "healthy"
 
-                # Accurate bright green bounding box with corner highlights
-                cv2.rectangle(annotated, (px1, py1), (px2, py2), GREEN, 2, cv2.LINE_AA)
+                try:
+                    import sys as _sys
+                    _cv_dir = os.path.abspath(os.path.join(BASE_DIR, "..", "italian_basil_cv"))
+                    if _cv_dir not in _sys.path:
+                        _sys.path.insert(0, _cv_dir)
+                    import basil_cv_diagnostic_agent as _basil_cv
 
-                # Corner brackets for tech HUD look
-                c_len = 16
-                cv2.line(annotated, (px1, py1), (px1 + c_len, py1), (255, 255, 255), 2)
-                cv2.line(annotated, (px1, py1), (px1, py1 + c_len), (255, 255, 255), 2)
-                cv2.line(annotated, (px2, py1), (px2 - c_len, py1), (255, 255, 255), 2)
-                cv2.line(annotated, (px2, py1), (px2, py1 + c_len), (255, 255, 255), 2)
-                cv2.line(annotated, (px1, py2), (px1 + c_len, py2), (255, 255, 255), 2)
-                cv2.line(annotated, (px1, py2), (px1, py2 - c_len), (255, 255, 255), 2)
-                cv2.line(annotated, (px2, py2), (px2 - c_len, py2), (255, 255, 255), 2)
-                cv2.line(annotated, (px2, py2), (px2, py2 - c_len), (255, 255, 255), 2)
+                    norm_crop, pheno, pboxes, lboxes, lpolys = _basil_cv.preprocess_and_phenotype(crop)
+                    disease_cls, _, _ = _basil_cv.classify_disease(norm_crop, pheno, plant_boxes=pboxes)
+                    for lx1, ly1, lx2, ly2 in lboxes:
+                        leaf_boxes_global.append((rx1 + lx1, ry1 + ly1, rx1 + lx2, ry1 + ly2))
+                    for poly in lpolys:
+                        shifted = poly.copy()
+                        shifted[:, :, 0] += rx1
+                        shifted[:, :, 1] += ry1
+                        leaf_polys_global.append(shifted)
+                except Exception:
+                    pass
 
-                # Vibrant Green badge label above the plant
-                label_text = f"{slot_id} -> {plant_id}: PLANTED ({int(conf * 100)}%)"
+                # Draw translucent leaf segmentation masks + outlines + individual leaf boxes (like Cam 1)
+                if leaf_polys_global:
+                    overlay = annotated.copy()
+                    cv2.drawContours(overlay, leaf_polys_global, -1, (0, 255, 128), -1)
+                    annotated = cv2.addWeighted(overlay, 0.25, annotated, 0.75, 0)
+                    cv2.drawContours(annotated, leaf_polys_global, -1, (0, 255, 160), 1)
+                for l_idx, (lx1, ly1, lx2, ly2) in enumerate(leaf_boxes_global):
+                    cv2.rectangle(annotated, (lx1, ly1), (lx2, ly2), RED, 2, cv2.LINE_AA)
+                    cv2.putText(annotated, f"L{l_idx+1}", (lx1 + 2, max(12, ly1 + 11)), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (0, 255, 255), 1)
+
+                label_text = f"{slot_id} | {disease_cls.upper()} | Leaves: {len(leaf_boxes_global)}"
                 (tw, th), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.40, 1)
-                bx1 = max(0, px1)
-                by1 = max(0, py1 - 20)
+                bx1 = max(0, x1)
+                by1 = max(40, y1 - 20)
                 cv2.rectangle(annotated, (bx1, by1), (bx1 + tw + 10, by1 + 18), GREEN, -1)
                 cv2.putText(annotated, label_text, (bx1 + 5, by1 + 13), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (0, 0, 0), 1, cv2.LINE_AA)
             else:
@@ -404,7 +425,8 @@ class HydroSlotTracker:
         # Top HUD Banner with Legend
         empty_count = sum(1 for s in self.slots.values() if s["status"] == "empty")
         occupied_count = len(self.slots) - empty_count
-        hud_title = f"RASPBERRY PI CV | SLOTS: {len(self.slots)} (RED CIRCLES) | PLANTED: {occupied_count} (GREEN BOXES) | EMPTY: {empty_count}"
+        hud_prefix = "RASPBERRY PI CV" if self.camera_id == "cam_L1_B" else f"{self.camera_id.upper()} CV"
+        hud_title = f"{hud_prefix} | SLOTS: {len(self.slots)} (RED CIRCLES) | PLANTED: {occupied_count} (GREEN BOXES) | EMPTY: {empty_count}"
 
         cv2.rectangle(annotated, (0, 0), (w, 38), DARK, -1)
         cv2.line(annotated, (0, 38), (w, 38), (51, 65, 85), 1)
@@ -428,6 +450,7 @@ if __name__ == "__main__":
     parser.add_argument("--image", default=None, help="Input image file path")
     parser.add_argument("--output", default=None, help="Output annotated JPEG file path")
     parser.add_argument("--camera", default="cam_L1_B", help="Camera ID (default: cam_L1_B)")
+    parser.add_argument("--registry", default=None, help="Optional slot_registry JSON path")
     parser.add_argument("--json", action="store_true", help="Print JSON result to stdout")
     parser.add_argument("--calibrate", action="store_true", help="Force recalibration of slot coordinates")
 
@@ -439,7 +462,12 @@ if __name__ == "__main__":
         print(json.dumps({"error": f"Cannot load image from {test_img}"}))
         sys.exit(1)
 
-    tracker = HydroSlotTracker(camera_id=args.camera)
+    reg_path = args.registry
+    if reg_path is None and args.camera != "cam_L1_B":
+        cand = os.path.join(BASE_DIR, f"slot_registry_{args.camera}.json")
+        if os.path.exists(cand):
+            reg_path = cand
+    tracker = HydroSlotTracker(camera_id=args.camera, registry_path=reg_path)
     if args.calibrate or not tracker.slots:
         tracker.calibrate_slots_from_frame(img)
 

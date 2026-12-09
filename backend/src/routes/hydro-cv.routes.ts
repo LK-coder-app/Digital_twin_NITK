@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import http from 'http';
 import { hydroCameraCvService } from '../services/hydro-camera-cv.service';
+import { basilCvAgentService } from '../services/basil-cv-agent.service';
 
 const router = Router();
 
@@ -255,8 +256,8 @@ router.post('/cv/diagnose', async (req: Request, res: Response): Promise<any> =>
     // Otherwise, fetch the active live frame from the chosen camera
     if (!targetImagePath) {
       const snapUrl = camera_id === 'cam_L1_B'
-        ? 'http://192.168.0.44:8085/frame/cam_L1_A'
-        : 'http://192.168.0.21:8088/frame';
+        ? `http://${hydroCameraCvService.getRpiIp()}:${hydroCameraCvService.getRpiPort()}/frame/cam_L1_A`
+        : `http://${process.env.BASIL_CAMERA_IP || '192.168.0.30'}:${process.env.BASIL_CAMERA_PORT || '8086'}/frame`;
 
       const tempFile = `/tmp/cv_input_${camera_id}_${Date.now()}.jpg`;
 
@@ -297,8 +298,8 @@ router.post('/cv/diagnose', async (req: Request, res: Response): Promise<any> =>
         const result = JSON.parse(jsonStr);
         result.diagnosed_camera = camera_id;
         result.camera_name = camera_id === 'cam_L1_B'
-          ? 'Camera 2: Raspberry Pi 5 Camera (Secondary Edge Node)'
-          : 'Camera 1: SPARSH 5G AI Camera (Primary Testbed)';
+          ? 'Rasp Camera 2 (Slot Surveillance • Port 8085)'
+          : 'Rasp Camera 1 (Basil Saplings Closeup • Port 8086)';
         return res.json(result);
       } catch (parseErr) {
         return res.status(500).json({ error: 'Failed to parse CV output', raw: stdout });
@@ -316,9 +317,17 @@ router.get('/cameras/:camId/snapshot', async (req: Request, res: Response): Prom
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 
   try {
-    // Camera 1: SPARSH 5G AI Camera
+    // Camera 1: Italian Basil Closeup & CV Plant/Leaf Bounding Detection (Rasp Board)
     if (camId === 'cam_L1_A') {
-      const sparshReq = http.get('http://192.168.0.21:8088/frame', { timeout: 2500 }, (sRes) => {
+      const showOverlay = req.query.overlay !== 'false';
+      const annotated = showOverlay ? hydroCameraCvService.getLastBasilAnnotatedFrame() : null;
+      const frameBuf = annotated || hydroCameraCvService.getLastBasilRawFrame();
+      if (frameBuf) {
+        res.setHeader('Content-Type', 'image/jpeg');
+        res.setHeader('Cache-Control', 'no-cache, no-store');
+        return res.send(frameBuf);
+      }
+      const rpiReq = http.get(`http://${process.env.BASIL_CAMERA_IP || '192.168.0.30'}:${process.env.BASIL_CAMERA_PORT || '8086'}/frame`, { timeout: 2500 }, (sRes) => {
         if (res.headersSent || res.writableEnded) return;
         if (sRes.statusCode === 200) {
           res.setHeader('Content-Type', 'image/jpeg');
@@ -330,37 +339,40 @@ router.get('/cameras/:camId/snapshot', async (req: Request, res: Response): Prom
           res.send(frame);
         }
       });
-      sparshReq.on('timeout', () => sparshReq.destroy());
-      sparshReq.on('error', () => {
+      rpiReq.on('timeout', () => rpiReq.destroy());
+      rpiReq.on('error', () => {
         if (res.headersSent || res.writableEnded) return;
         const frame = hydroCameraCvService.generateSyntheticCVFrame(camId);
         res.setHeader('Content-Type', 'image/svg+xml');
         res.send(frame);
       });
-      req.on('close', () => sparshReq.destroy());
+      req.on('close', () => rpiReq.destroy());
       return;
     }
 
     // Camera 2: Raspberry Pi 5 Edge Camera — Annotated with Red Bounding Boxes on Calibrated Slots
     if (camId === 'cam_L1_B') {
-      const rpiReq = http.get('http://192.168.0.44:8085/frame/cam_L1_A', { timeout: 2500 }, (rpiRes) => {
+      const showOverlay = req.query.overlay !== 'false';
+      const rpiReq = http.get(`http://${hydroCameraCvService.getRpiIp()}:${hydroCameraCvService.getRpiPort()}/frame/cam_L1_A`, { timeout: 2500 }, (rpiRes) => {
         if (res.headersSent || res.writableEnded) return;
         if (rpiRes.statusCode === 200) {
           const chunks: Buffer[] = [];
           rpiRes.on('data', (d) => chunks.push(d));
           rpiRes.on('end', () => {
             const raw = Buffer.concat(chunks);
-            const annotated = hydroCameraCvService.getLastRpiAnnotatedFrame() || raw;
+            const frameOut = showOverlay ? (hydroCameraCvService.getLastRpiAnnotatedFrame() || raw) : raw;
             res.setHeader('Content-Type', 'image/jpeg');
             res.setHeader('Cache-Control', 'no-cache, no-store');
-            res.send(annotated);
+            res.send(frameOut);
           });
         } else {
-          const annotatedFrame = hydroCameraCvService.getLastRpiAnnotatedFrame() || hydroCameraCvService.getLastRpiFrame();
-          if (annotatedFrame) {
+          const fallbackFrame = showOverlay
+            ? (hydroCameraCvService.getLastRpiAnnotatedFrame() || hydroCameraCvService.getLastRpiFrame())
+            : hydroCameraCvService.getLastRpiFrame();
+          if (fallbackFrame) {
             res.setHeader('Content-Type', 'image/jpeg');
             res.setHeader('Cache-Control', 'no-cache, no-store');
-            return res.send(annotatedFrame);
+            return res.send(fallbackFrame);
           }
           const frame = hydroCameraCvService.generateSyntheticCVFrame(camId);
           res.setHeader('Content-Type', 'image/svg+xml');
@@ -370,21 +382,25 @@ router.get('/cameras/:camId/snapshot', async (req: Request, res: Response): Prom
       rpiReq.on('timeout', () => {
         rpiReq.destroy();
         if (!res.headersSent) {
-          const annotatedFrame = hydroCameraCvService.getLastRpiAnnotatedFrame() || hydroCameraCvService.getLastRpiFrame();
-          if (annotatedFrame) {
+          const fallbackFrame = showOverlay
+            ? (hydroCameraCvService.getLastRpiAnnotatedFrame() || hydroCameraCvService.getLastRpiFrame())
+            : hydroCameraCvService.getLastRpiFrame();
+          if (fallbackFrame) {
             res.setHeader('Content-Type', 'image/jpeg');
             res.setHeader('Cache-Control', 'no-cache, no-store');
-            return res.send(annotatedFrame);
+            return res.send(fallbackFrame);
           }
         }
       });
       rpiReq.on('error', () => {
         if (res.headersSent || res.writableEnded) return;
-        const annotatedFrame = hydroCameraCvService.getLastRpiAnnotatedFrame() || hydroCameraCvService.getLastRpiFrame();
-        if (annotatedFrame) {
+        const fallbackFrame = showOverlay
+          ? (hydroCameraCvService.getLastRpiAnnotatedFrame() || hydroCameraCvService.getLastRpiFrame())
+          : hydroCameraCvService.getLastRpiFrame();
+        if (fallbackFrame) {
           res.setHeader('Content-Type', 'image/jpeg');
           res.setHeader('Cache-Control', 'no-cache, no-store');
-          return res.send(annotatedFrame);
+          return res.send(fallbackFrame);
         }
         const frame = hydroCameraCvService.generateSyntheticCVFrame(camId);
         res.setHeader('Content-Type', 'image/svg+xml');
@@ -392,6 +408,18 @@ router.get('/cameras/:camId/snapshot', async (req: Request, res: Response): Prom
       });
       req.on('close', () => rpiReq.destroy());
       return;
+    }
+
+    // Cameras 3 & 4: Extra Raspberry Pi USB Cameras (ports 8087 & 8088)
+    if (camId === 'cam_L2_A' || camId === 'cam_L2_B') {
+      const showOverlay = req.query.overlay !== 'false';
+      const annotated = showOverlay ? hydroCameraCvService.getLastExtraAnnotatedFrame(camId) : null;
+      const frameBuf = annotated || hydroCameraCvService.getLastExtraRawFrame(camId);
+      if (frameBuf) {
+        res.setHeader('Content-Type', 'image/jpeg');
+        res.setHeader('Cache-Control', 'no-cache, no-store');
+        return res.send(frameBuf);
+      }
     }
 
     // Other simulated cameras
@@ -414,36 +442,33 @@ router.get('/cameras/:camId/stream', (req: Request, res: Response): any => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 
-  // Camera 1: SPARSH 5G AI Camera
+  // Camera 1: Italian Basil Closeup & CV Plant/Leaf Bounding Detection (Rasp Board)
   if (camId === 'cam_L1_A') {
-    const sparshStreamReq = http.get('http://192.168.0.21:8088/stream', { timeout: 4000 }, (sRes) => {
-      if (res.headersSent || res.writableEnded) return;
-      if (sRes.statusCode === 200) {
-        try {
-          res.writeHead(200, {
-            'Content-Type': 'multipart/x-mixed-replace; boundary=frame',
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Cross-Origin-Resource-Policy': 'cross-origin',
-            'Access-Control-Allow-Origin': '*',
-            Pragma: 'no-cache',
-            Connection: 'close'
-          });
-          sRes.pipe(res);
-        } catch {
-          sparshStreamReq.destroy();
-        }
-        req.on('close', () => sparshStreamReq.destroy());
-      } else {
-        serveSimulatedMjpegStream(camId, req, res);
-      }
+    res.writeHead(200, {
+      'Content-Type': 'multipart/x-mixed-replace; boundary=frame',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Access-Control-Allow-Origin': '*',
+      Pragma: 'no-cache',
+      Connection: 'close'
     });
-    sparshStreamReq.on('timeout', () => sparshStreamReq.destroy());
-    sparshStreamReq.on('error', () => {
-      if (!res.headersSent && !res.writableEnded) {
-        serveSimulatedMjpegStream(camId, req, res);
+
+    const interval = setInterval(() => {
+      if (res.writableEnded || res.destroyed) {
+        clearInterval(interval);
+        return;
       }
-    });
-    req.on('close', () => sparshStreamReq.destroy());
+      const frame = hydroCameraCvService.getLastBasilAnnotatedFrame() || hydroCameraCvService.getLastBasilRawFrame() || hydroCameraCvService.generateSyntheticCVFrame(camId);
+      try {
+        res.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${frame.length}\r\n\r\n`);
+        res.write(frame);
+        res.write('\r\n');
+      } catch {
+        clearInterval(interval);
+      }
+    }, 450);
+
+    req.on('close', () => clearInterval(interval));
     return;
   }
 
@@ -472,6 +497,36 @@ router.get('/cameras/:camId/stream', (req: Request, res: Response): any => {
         clearInterval(interval);
       }
     }, 150);
+
+    req.on('close', () => clearInterval(interval));
+    return;
+  }
+
+  // Cameras 3 & 4: Extra Raspberry Pi USB Cameras (ports 8087 & 8088)
+  if (camId === 'cam_L2_A' || camId === 'cam_L2_B') {
+    res.writeHead(200, {
+      'Content-Type': 'multipart/x-mixed-replace; boundary=frame',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Access-Control-Allow-Origin': '*',
+      Pragma: 'no-cache',
+      Connection: 'close'
+    });
+
+    const interval = setInterval(() => {
+      if (res.writableEnded || res.destroyed) {
+        clearInterval(interval);
+        return;
+      }
+      const frame = hydroCameraCvService.getLastExtraAnnotatedFrame(camId) || hydroCameraCvService.getLastExtraRawFrame(camId) || hydroCameraCvService.generateSyntheticCVFrame(camId);
+      try {
+        res.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${frame.length}\r\n\r\n`);
+        res.write(frame);
+        res.write('\r\n');
+      } catch {
+        clearInterval(interval);
+      }
+    }, 450);
 
     req.on('close', () => clearInterval(interval));
     return;
@@ -515,5 +570,50 @@ function serveSimulatedMjpegStream(camId: string, req: Request, res: Response) {
     clearInterval(interval);
   });
 }
+
+// =========================================================================
+// ITALIAN BASIL CV + SENSOR DIAGNOSTIC AGENT & CAMERA DIAGNOSTICS ROUTES
+// =========================================================================
+router.get('/basil-agent/status', async (_req: Request, res: Response) => {
+  try {
+    const status = await basilCvAgentService.getStatus();
+    res.json({ success: true, ...status });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/basil-agent/capture-now', async (_req: Request, res: Response) => {
+  try {
+    const results = await basilCvAgentService.captureFromActiveCameras();
+    res.json({ success: true, results });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/basil-agent/diagnose', async (req: Request, res: Response) => {
+  try {
+    const { camera_id = 'cam_L1_A', slot_number } = req.body || {};
+    const report = await basilCvAgentService.runContinuousDiagnostics(String(camera_id), slot_number);
+    res.json({ success: true, report });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/cameras/diagnostics', (_req: Request, res: Response) => {
+  res.json({ success: true, diagnostics: hydroCameraCvService.getCameraDiagnostics() });
+});
+
+router.post('/cameras/:camId/config', (req: Request, res: Response): any => {
+  const camId = String(req.params.camId);
+  const { ip, port } = req.body || {};
+  if (!ip || !port) {
+    return res.status(400).json({ error: 'ip and port are required' });
+  }
+  hydroCameraCvService.setCameraEndpoint(camId, String(ip), Number(port));
+  res.json({ success: true, diagnostics: hydroCameraCvService.getCameraDiagnostics() });
+});
 
 export default router;

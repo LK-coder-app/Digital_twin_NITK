@@ -75,13 +75,20 @@ export interface CameraSpec {
 
 class HydroCameraCVService {
   private io: Server | null = null;
-  private sparsh5gIp = '192.168.0.21';
-  private sparsh5gPort = 8088;
+  private sparsh5gIp = process.env.BASIL_CAMERA_IP || '192.168.0.30';
+  private sparsh5gPort = Number(process.env.BASIL_CAMERA_PORT || 8086);
   private isSparsh5gReachable = true;
   private lastSparshFrame: Buffer | null = null;
-  private rpiIp = '192.168.0.44';
-  private rpiPort = 8085;
+  private lastBasilAnnotatedFrame: Buffer | null = null;
+  private isAnnotatingBasil = false;
+  private extraCamFrames: Record<string, Buffer | null> = {};
+  private extraCamAnnotatedFrames: Record<string, Buffer | null> = {};
+  private isAnnotatingExtra: Record<string, boolean> = {};
+  private rpiIp = process.env.RPI_CAMERA_IP || '192.168.0.30';
+  private rpiPort = Number(process.env.RPI_CAMERA_PORT || 8085);
+  private rpiCandidateIps = ['192.168.0.30', '192.168.0.45', '192.168.0.44'];
   private isRpiReachable = false;
+  private lastRpiError = 'Probing Raspberry Pi camera stream...';
   private lastRpiFrame: Buffer | null = null;
   private lastRpiAnnotatedFrame: Buffer | null = null;
   private isAnnotatingRpi = false;
@@ -93,18 +100,18 @@ class HydroCameraCVService {
   private cameras: CameraSpec[] = [
     {
       cam_id: 'cam_L1_A',
-      name: 'Camera 1: SPARSH 5G AI Camera (Primary)',
+      name: 'Rasp Camera 1 (Basil Saplings & CV Detection)',
       layer_number: 1,
       tube_number: 1,
-      role: '5G Cellular / RTSP 4K-HD AI Foliar Diagnostics & Multi-Crop Phenotyping',
-      angle: 'Overhead 90° Nadir Primary',
+      role: 'Italian Basil Saplings Plant & Leaf Bounding Detection + Disease Diagnostics (10-min Dataset)',
+      angle: 'Closeup 90° Italian Basil Saplings',
       is_hardware: true,
-      ip_address: '192.168.0.50',
-      port: 8088,
+      ip_address: '192.168.0.30',
+      port: 8086,
       status: 'online',
       stream_url: '/api/hydro/cameras/cam_L1_A/stream',
       fps: 15,
-      resolution: '1280x720 / 4K UHD',
+      resolution: '1280x720',
       canopy_coverage_pct: 46.8,
       avg_health: 98.4,
       chlorosis_detected: false,
@@ -112,13 +119,13 @@ class HydroCameraCVService {
     },
     {
       cam_id: 'cam_L1_B',
-      name: 'Camera 2: Raspberry Pi 5 Camera (Secondary)',
+      name: 'Rasp Camera 2 (Slot Surveillance)', camera
       layer_number: 1,
       tube_number: 2,
-      role: 'Edge Nursery & Lateral Foliar Expansion Tracking',
+      role: 'Edge Nursery Slot Occupancy & Lateral Foliar Tracking',
       angle: 'Oblique 45° Lateral Secondary',
       is_hardware: true,
-      ip_address: '192.168.0.44',
+      ip_address: '192.168.0.30',
       port: 8085,
       status: 'online',
       stream_url: '/api/hydro/cameras/cam_L1_B/stream',
@@ -131,79 +138,41 @@ class HydroCameraCVService {
     },
     {
       cam_id: 'cam_L2_A',
-      name: 'Layer 2 — Cam A (West Vegetative)',
+      name: 'Rasp Camera 3 (Layer 2 — West Vegetative)',
       layer_number: 2,
       tube_number: 1,
       role: 'Chlorosis & Nutrient Deficiency Screening',
       angle: 'Overhead 90° Nadir',
-      is_hardware: false,
-      ip_address: 'virtual-edge-03',
-      port: 8085,
-      status: 'simulated',
+      is_hardware: true,
+      ip_address: '192.168.0.30',
+      port: 8087,
+      status: 'online',
       stream_url: '/api/hydro/cameras/cam_L2_A/stream',
       fps: 15,
       resolution: '1280x720',
-      canopy_coverage_pct: 64.5,
-      avg_health: 79.4,
-      chlorosis_detected: true, // Has chlorosis case for diagnostic demonstration
+      canopy_coverage_pct: 0,
+      avg_health: 95.0,
+      chlorosis_detected: false,
       necrosis_detected: false
     },
     {
       cam_id: 'cam_L2_B',
-      name: 'Layer 2 — Cam B (East Vegetative)',
+      name: 'Rasp Camera 4 (Layer 2 — East Vegetative)',
       layer_number: 2,
       tube_number: 2,
       role: 'Biomass & Volumetric Area Index',
       angle: 'Oblique 45° Lateral',
-      is_hardware: false,
-      ip_address: 'virtual-edge-04',
-      port: 8085,
-      status: 'simulated',
+      is_hardware: true,
+      ip_address: '192.168.0.30',
+      port: 8088,
+      status: 'online',
       stream_url: '/api/hydro/cameras/cam_L2_B/stream',
       fps: 15,
       resolution: '1280x720',
-      canopy_coverage_pct: 59.8,
-      avg_health: 91.5,
+      canopy_coverage_pct: 0,
+      avg_health: 95.0,
       chlorosis_detected: false,
       necrosis_detected: false
-    },
-    {
-      cam_id: 'cam_L3_A',
-      name: 'Layer 3 — Cam A (West Mature Canopy)',
-      layer_number: 3,
-      tube_number: 1,
-      role: 'Full Canopy Architecture & Pre-Harvest Index',
-      angle: 'Overhead 90° Nadir',
-      is_hardware: false,
-      ip_address: 'virtual-edge-05',
-      port: 8085,
-      status: 'simulated',
-      stream_url: '/api/hydro/cameras/cam_L3_A/stream',
-      fps: 15,
-      resolution: '1280x720',
-      canopy_coverage_pct: 82.1,
-      avg_health: 88.6,
-      chlorosis_detected: false,
-      necrosis_detected: false
-    },
-    {
-      cam_id: 'cam_L3_B',
-      name: 'Layer 3 — Cam B (East Mature Canopy)',
-      layer_number: 3,
-      tube_number: 2,
-      role: 'Necrosis & Tipburn Lesion Detection',
-      angle: 'Oblique 45° Lateral',
-      is_hardware: false,
-      ip_address: 'virtual-edge-06',
-      port: 8085,
-      status: 'simulated',
-      stream_url: '/api/hydro/cameras/cam_L3_B/stream',
-      fps: 15,
-      resolution: '1280x720',
-      canopy_coverage_pct: 79.3,
-      avg_health: 74.2,
-      chlorosis_detected: false,
-      necrosis_detected: true // Has necrosis case for diagnostic demonstration
     }
   ];
 
@@ -395,14 +364,14 @@ class HydroCameraCVService {
     this.plants = [];
 
     // Normalized scene coordinates for the 3D plant canopy field
-    const layerY = [ -1.0, 0.0, 1.05 ];
-    const tubeX = [ -1.35, -0.78, -0.01, 0.78, 1.35 ];
-    const holeZ = [ -1.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 1.75 ];
+    const layerY = [-1.0, 0.0, 1.05];
+    const tubeX = [-1.35, -0.78, -0.01, 0.78, 1.35];
+    const holeZ = [-1.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 1.75];
 
     // Exact Blender/GLB physical rig coordinates matching hydroponic.glb
-    const glbY = [ -9.88, 0.1, 10.0 ];
-    const glbX = [ -43.7, -38.0, -30.3, -22.4, -16.7 ];
-    const glbZ = [ -13.41, -9.72, -5.83, -1.91, 2.17, 6.08, 9.96, 13.95 ];
+    const glbY = [-9.88, 0.1, 10.0];
+    const glbX = [-43.7, -38.0, -30.3, -22.4, -16.7];
+    const glbZ = [-13.41, -9.72, -5.83, -1.91, 2.17, 6.08, 9.96, 13.95];
 
     // Topology mapping loaded from hydro-plant-topology.json
     const topoMap: Record<string, { glb_name: string; glb_x: number; glb_y: number; glb_z: number }> =
@@ -538,17 +507,21 @@ class HydroCameraCVService {
     setInterval(async () => {
       await Promise.all([
         this.pollSparsh5G(),
-        this.pollRaspberryPi()
+        this.pollRaspberryPi(),
+        this.pollExtraRpiCamera('cam_L2_A', 8087),
+        this.pollExtraRpiCamera('cam_L2_B', 8088)
       ]);
     }, 2500);
   }
 
   public async pollSparsh5G(): Promise<boolean> {
     try {
-      // 1. Fetch frame from SPARSH 5G Camera Stream Server
+      // 1. Fetch live frame from the Rasp Board Basil Saplings Camera (192.168.0.30:8086)
+      const targetIp = this.sparsh5gIp || '192.168.0.30';
+      const targetPort = this.sparsh5gPort || 8086;
       await new Promise<void>((resolve) => {
         const req = http.get(
-          `http://${this.sparsh5gIp}:${this.sparsh5gPort}/frame`,
+          `http://${targetIp}:${targetPort}/frame`,
           { timeout: 2000 },
           (res) => {
             if (res.statusCode === 200) {
@@ -558,6 +531,9 @@ class HydroCameraCVService {
                 this.lastSparshFrame = Buffer.concat(chunks);
                 this.isSparsh5gReachable = true;
                 this.cameras[0].status = 'online';
+                this.cameras[0].ip_address = targetIp;
+                this.cameras[0].port = targetPort;
+                this.generateBasilAnnotatedFrame();
                 resolve();
               });
             } else {
@@ -619,7 +595,7 @@ class HydroCameraCVService {
                     });
                     this.cameraObservations.set('cam_L1_A', l1aObs);
                   }
-                } catch {}
+                } catch { }
                 resolve();
               });
             } else {
@@ -721,24 +697,34 @@ class HydroCameraCVService {
       this.cameras[1].chlorosis_detected = (telem.chlorosis_pct ?? 0) > 12.0;
       this.cameras[1].necrosis_detected = (telem.necrosis_pct ?? 0) > 6.0;
 
-      // Only adopt slot counts if valid slots are reported by the remote node;
-      // otherwise preserve the fine-tuned local CV engine detections.
+      // Preserve manually filled/planted slots — never revert occupied slots back to empty
       if (telem.detected_slots && telem.detected_slots.length > 0) {
-        this.cameras[1].pipes_detected = telem.pipes_detected ?? 0;
-        this.cameras[1].total_holes_detected = telem.total_holes_detected ?? telem.detected_slots.length;
-        this.cameras[1].empty_holes_detected = telem.empty_holes_detected ?? telem.detected_slots.length;
-        this.cameras[1].plants_detected = telem.plants_detected ?? 0;
+        const existingBySlot = new Map<number, any>();
+        (this.cameras[1].detected_slots || []).forEach((es: any) => existingBySlot.set(es.slot_number, es));
 
-        this.cameras[1].detected_slots = telem.detected_slots.map((s: any) => ({
-          slot_number: s.slot_number,
-          status: s.status,
-          plant_assigned: s.status === 'planted',
-          note: s.status === 'empty' ? 'No plant assigned in the hole' : (s.note || 'Plant present in hole'),
-          plant_id: s.plant_id,
-          health_score: s.health_score ?? 100.0,
-          confidence: s.confidence ?? 0.94,
-          box: s.box
-        }));
+        const mergedSlots = telem.detected_slots.map((s: any) => {
+          const prev = existingBySlot.get(s.slot_number);
+          const isLockedPlanted = prev && prev.status === 'planted';
+          const finalStatus = isLockedPlanted ? 'planted' : s.status;
+          return {
+            slot_number: s.slot_number,
+            status: finalStatus,
+            plant_assigned: finalStatus === 'planted',
+            note: finalStatus === 'empty'
+              ? 'No plant assigned in the hole'
+              : (prev?.note || s.note || `Italian Basil detected in Slot #${s.slot_number}`),
+            plant_id: prev?.plant_id || s.plant_id,
+            health_score: s.health_score ?? prev?.health_score ?? 96.0,
+            confidence: s.confidence ?? prev?.confidence ?? 0.94,
+            box: prev?.box || s.box
+          };
+        });
+
+        this.cameras[1].detected_slots = mergedSlots;
+        this.cameras[1].pipes_detected = telem.pipes_detected ?? 3;
+        this.cameras[1].total_holes_detected = mergedSlots.length;
+        this.cameras[1].empty_holes_detected = mergedSlots.filter((x: any) => x.status === 'empty').length;
+        this.cameras[1].plants_detected = mergedSlots.filter((x: any) => x.status === 'planted').length;
       }
 
       // Update mapping from telem if available
@@ -929,9 +915,8 @@ class HydroCameraCVService {
         canonicalPlant.biomass_estimate_g = o.biomass_estimate_g ?? canonicalPlant.biomass_estimate_g;
         canonicalPlant.stress_state = o.stress_state ?? 'healthy';
         canonicalPlant.anomaly_status = o.anomaly_status ?? 'normal';
-        canonicalPlant.diagnosis = `Stage 1 YOLOv8 Conf: ${(o.confidence ?? 0.85).toFixed(2)}. Stage 2: ${
-          o.stress_state === 'healthy' ? 'Optimal foliar tissue' : (o.stress_state || 'HEALTHY').toUpperCase() + ' detected.'
-        }`;
+        canonicalPlant.diagnosis = `Stage 1 YOLOv8 Conf: ${(o.confidence ?? 0.85).toFixed(2)}. Stage 2: ${o.stress_state === 'healthy' ? 'Optimal foliar tissue' : (o.stress_state || 'HEALTHY').toUpperCase() + ' detected.'
+          }`;
         canonicalPlant.last_updated = new Date().toISOString();
       } else {
         // Multi-Camera Fused Observation (Same plant viewed by 2 or more cameras)
@@ -1039,7 +1024,7 @@ class HydroCameraCVService {
               timeout: 3000
             },
             (res) => {
-              res.on('data', () => {});
+              res.on('data', () => { });
               res.on('end', () => resolve());
             }
           );
@@ -1070,7 +1055,7 @@ class HydroCameraCVService {
               timeout: 3000
             },
             (res) => {
-              res.on('data', () => {});
+              res.on('data', () => { });
               res.on('end', () => resolve());
             }
           );
@@ -1326,7 +1311,7 @@ class HydroCameraCVService {
                   summary: this.getSummary()
                 });
               }
-            } catch {}
+            } catch { }
           }
         }
       );
@@ -1364,11 +1349,14 @@ class HydroCameraCVService {
           return;
         }
 
-        const pythonCmd = process.platform === 'win32' ? 'python' : 'python3';
+        const linuxVenv = path.resolve(__dirname, '../../../ml_models/hydroponics_yolov8/.venv/bin/python');
+        const pythonCmd = process.platform === 'win32'
+          ? 'python'
+          : (fs.existsSync(linuxVenv) ? linuxVenv : 'python3');
         execFile(
           pythonCmd,
           [trackerScript, '--image', inJpg, '--output', outJpg, '--json'],
-          { timeout: 15000, maxBuffer: 10 * 1024 * 1024 },
+          { timeout: 45000, maxBuffer: 10 * 1024 * 1024 },
           (err: any, stdout: string) => {
             this.isAnnotatingRpi = false;
             if (err) {
@@ -1398,7 +1386,7 @@ class HydroCameraCVService {
                     }
                   }
                 }
-              } catch {}
+              } catch { }
             }
           }
         );
@@ -1532,23 +1520,23 @@ class HydroCameraCVService {
 
         <!-- Plants Along Tube -->
         ${targetPlants.slice(0, 4)
-          .map((p, idx) => {
-            const cx = 190 + idx * 290;
-            const cy = 360;
-            const isEmpty = (p.canopy_coverage_pct ?? 0) === 0;
-            const isChl = p.stress_state === 'chlorosis';
-            const isNec = p.stress_state === 'necrosis';
-            const leafGrad = isChl ? 'url(#leaf_chlorosis)' : (isNec ? 'url(#leaf_necrosis)' : 'url(#leaf_healthy)');
+        .map((p, idx) => {
+          const cx = 190 + idx * 290;
+          const cy = 360;
+          const isEmpty = (p.canopy_coverage_pct ?? 0) === 0;
+          const isChl = p.stress_state === 'chlorosis';
+          const isNec = p.stress_state === 'necrosis';
+          const leafGrad = isChl ? 'url(#leaf_chlorosis)' : (isNec ? 'url(#leaf_necrosis)' : 'url(#leaf_healthy)');
 
-            if (isEmpty) {
-              return `
+          if (isEmpty) {
+            return `
                 <!-- Natural Unannotated Net Pot Hole -->
                 <circle cx="${cx}" cy="${cy}" r="65" fill="#151e28" stroke="#334155" stroke-width="2" />
                 <circle cx="${cx}" cy="${cy}" r="35" fill="#0b1118" stroke="#1e293b" stroke-width="1.5" />
               `;
-            }
+          }
 
-            return `
+          return `
               <!-- Net pot ring -->
               <circle cx="${cx}" cy="${cy}" r="65" fill="#1e293b" stroke="#0f172a" stroke-width="3" />
 
@@ -1578,14 +1566,13 @@ class HydroCameraCVService {
               </text>
 
               <!-- Dual-Cam Sync Badge -->
-              ${
-                p.is_dual_cam
-                  ? `<rect x="${cx + 10}" y="${cy - 146}" width="75" height="18" fill="#0284c7" rx="3" />
+              ${p.is_dual_cam
+              ? `<rect x="${cx + 10}" y="${cy - 146}" width="75" height="18" fill="#0284c7" rx="3" />
                      <text x="${cx + 14}" y="${cy - 133}" font-family="monospace" font-size="9" font-weight="bold" fill="#ffffff">
                        ⚡ DUAL-CAM
                      </text>`
-                  : ''
-              }
+              : ''
+            }
 
               <!-- Diagnostic sub-tag -->
               <rect x="${cx - 85}" y="${cy + 82}" width="170" height="20" fill="rgba(0,0,0,0.85)" rx="3" />
@@ -1593,8 +1580,8 @@ class HydroCameraCVService {
                 ${isNec ? `NECROSIS: ${p.necrosis_pct}%` : (isChl ? `CHLOROSIS: ${p.chlorosis_pct}%` : `NORMAL (ExG: 2G-R-B)`)}
               </text>
             `;
-          })
-          .join('\n')}
+        })
+        .join('\n')}
 
         <!-- Camera HUD Header -->
         <rect x="30" y="24" width="1220" height="54" fill="rgba(15,23,42,0.85)" rx="8" stroke="rgba(255,255,255,0.1)" />
@@ -1607,22 +1594,20 @@ class HydroCameraCVService {
         </text>
 
         <!-- Condition Warning Overlay -->
-        ${
-          hasChlorosis
-            ? `<rect x="30" y="90" width="360" height="32" rx="6" fill="rgba(234,179,8,0.2)" stroke="#eab308" />
+        ${hasChlorosis
+        ? `<rect x="30" y="90" width="360" height="32" rx="6" fill="rgba(234,179,8,0.2)" stroke="#eab308" />
                <text x="45" y="111" font-family="sans-serif" font-size="12" font-weight="bold" fill="#fef08a">
                  ⚠️ WARNING: Chlorosis Detected in Canopy
                </text>`
-            : ''
-        }
-        ${
-          hasNecrosis
-            ? `<rect x="30" y="90" width="360" height="32" rx="6" fill="rgba(239,68,68,0.2)" stroke="#ef4444" />
+        : ''
+      }
+        ${hasNecrosis
+        ? `<rect x="30" y="90" width="360" height="32" rx="6" fill="rgba(239,68,68,0.2)" stroke="#ef4444" />
                <text x="45" y="111" font-family="sans-serif" font-size="12" font-weight="bold" fill="#fca5a5">
                  🚨 ALERT: Necrosis / Tipburn Lesion Detected
                </text>`
-            : ''
-        }
+        : ''
+      }
       </svg>
     `;
 
@@ -1648,6 +1633,216 @@ class HydroCameraCVService {
     }
 
     return this.getSummary();
+  }
+
+  public getLastBasilAnnotatedFrame(): Buffer | null {
+    return this.lastBasilAnnotatedFrame;
+  }
+
+  public getLastBasilRawFrame(): Buffer | null {
+    return this.lastSparshFrame;
+  }
+
+  public getLastExtraAnnotatedFrame(camId: string): Buffer | null {
+    return this.extraCamAnnotatedFrames[camId] || null;
+  }
+
+  public getLastExtraRawFrame(camId: string): Buffer | null {
+    return this.extraCamFrames[camId] || null;
+  }
+
+  public async pollExtraRpiCamera(camId: string, port: number): Promise<boolean> {
+    const targetIp = this.sparsh5gIp || '192.168.0.30';
+    return new Promise<boolean>((resolve) => {
+      const req = http.get(`http://${targetIp}:${port}/frame`, { timeout: 2500 }, (res) => {
+        if (res.statusCode === 200) {
+          const chunks: Buffer[] = [];
+          res.on('data', (c) => chunks.push(c));
+          res.on('end', () => {
+            this.extraCamFrames[camId] = Buffer.concat(chunks);
+            const cam = this.cameras.find((c) => c.cam_id === camId);
+            if (cam) {
+              cam.status = 'online';
+              cam.ip_address = targetIp;
+              cam.port = port;
+            }
+            this.generateExtraAnnotatedFrame(camId);
+            resolve(true);
+          });
+        } else {
+          resolve(false);
+        }
+      });
+      req.on('error', () => resolve(false));
+      req.on('timeout', () => { req.destroy(); resolve(false); });
+    });
+  }
+
+  private generateExtraAnnotatedFrame(camId: string): void {
+    const rawFrame = this.extraCamFrames[camId];
+    if (this.isAnnotatingExtra[camId] || !rawFrame) return;
+    this.isAnnotatingExtra[camId] = true;
+
+    try {
+      const path = require('path');
+      const fs = require('fs');
+      const os = require('os');
+      const { execFile } = require('child_process');
+
+      const trackerScript = path.resolve(__dirname, '../../../ml_models/hydroponics_yolov8/slot_tracker.py');
+      const registryFile = path.resolve(__dirname, `../../../ml_models/hydroponics_yolov8/slot_registry_${camId}.json`);
+      if (!fs.existsSync(trackerScript) || !fs.existsSync(registryFile)) {
+        this.isAnnotatingExtra[camId] = false;
+        return;
+      }
+
+      const tempDir = os.tmpdir();
+      const inJpg = path.join(tempDir, `${camId}_live_in.jpg`);
+      const outJpg = path.join(tempDir, `${camId}_live_annotated.jpg`);
+
+      fs.writeFile(inJpg, rawFrame, (writeErr: any) => {
+        if (writeErr) {
+          this.isAnnotatingExtra[camId] = false;
+          return;
+        }
+        const linuxVenv = path.resolve(__dirname, '../../../ml_models/hydroponics_yolov8/.venv/bin/python');
+        const pythonCmd = process.platform === 'win32'
+          ? 'python'
+          : (fs.existsSync(linuxVenv) ? linuxVenv : 'python3');
+        execFile(
+          pythonCmd,
+          [trackerScript, '--image', inJpg, '--camera', camId, '--registry', registryFile, '--output', outJpg, '--json'],
+          { timeout: 45000, maxBuffer: 10 * 1024 * 1024 },
+          (err: any, stdout: string) => {
+            this.isAnnotatingExtra[camId] = false;
+            if (!err && fs.existsSync(outJpg)) {
+              try {
+                this.extraCamAnnotatedFrames[camId] = fs.readFileSync(outJpg);
+                const jsonStart = stdout.indexOf('{');
+                const jsonEnd = stdout.lastIndexOf('}');
+                if (jsonStart !== -1 && jsonEnd !== -1) {
+                  const res = JSON.parse(stdout.slice(jsonStart, jsonEnd + 1));
+                  const cam = this.cameras.find((c) => c.cam_id === camId);
+                  if (cam) {
+                    cam.detected_slots = res.detected_slots || cam.detected_slots;
+                    cam.total_holes_detected = res.total_slots ?? cam.total_holes_detected;
+                    cam.empty_holes_detected = res.empty_slots ?? cam.empty_holes_detected;
+                    cam.plants_detected = res.occupied_slots ?? 0;
+                  }
+                }
+              } catch { }
+            }
+          }
+        );
+      });
+    } catch {
+      this.isAnnotatingExtra[camId] = false;
+    }
+  }
+
+  private generateBasilAnnotatedFrame(): void {
+    if (this.isAnnotatingBasil || !this.lastSparshFrame) return;
+    this.isAnnotatingBasil = true;
+
+    try {
+      const path = require('path');
+      const fs = require('fs');
+      const os = require('os');
+      const { execFile } = require('child_process');
+
+      const diagScript = path.resolve(__dirname, '../../../ml_models/italian_basil_cv/basil_cv_diagnostic_agent.py');
+      if (!fs.existsSync(diagScript)) {
+        this.isAnnotatingBasil = false;
+        return;
+      }
+
+      const tempDir = os.tmpdir();
+      const inJpg = path.join(tempDir, 'basil_live_in.jpg');
+      const outJpg = path.join(tempDir, 'basil_live_annotated.jpg');
+
+      fs.writeFile(inJpg, this.lastSparshFrame, (writeErr: any) => {
+        if (writeErr) {
+          this.isAnnotatingBasil = false;
+          return;
+        }
+        const linuxVenv = path.resolve(__dirname, '../../../ml_models/hydroponics_yolov8/.venv/bin/python');
+        const pythonCmd = process.platform === 'win32'
+          ? 'python'
+          : (fs.existsSync(linuxVenv) ? linuxVenv : 'python3');
+
+        execFile(
+          pythonCmd,
+          [diagScript, '--image', inJpg, '--camera', 'cam_L1_A', '--output', outJpg, '--no-db'],
+          { timeout: 45000, maxBuffer: 5 * 1024 * 1024 },
+          (err: any, stdout: string, stderr: string) => {
+            this.isAnnotatingBasil = false;
+            if (err) {
+              console.error('[BasilAnnotator] execFile error:', err.message, stderr?.slice(0, 200));
+            }
+            if (!err && fs.existsSync(outJpg)) {
+              try {
+                this.lastBasilAnnotatedFrame = fs.readFileSync(outJpg);
+                const idx = stdout.indexOf('{');
+                if (idx !== -1) {
+                  const res = JSON.parse(stdout.slice(idx));
+                  if (res.phenotyping) {
+                    this.cameras[0].canopy_coverage_pct = res.phenotyping.canopy_coverage_pct ?? this.cameras[0].canopy_coverage_pct;
+                    this.cameras[0].plants_detected = res.phenotyping.plant_count ?? 0;
+                    this.cameras[0].chlorosis_detected = res.disease_class === 'yellow_leaf';
+                    this.cameras[0].necrosis_detected = res.disease_class === 'black_spots' || res.disease_class === 'dying';
+                  }
+                }
+              } catch { }
+            }
+          }
+        );
+      });
+    } catch {
+      this.isAnnotatingBasil = false;
+    }
+  }
+
+  public getRpiIp(): string {
+    return this.rpiIp;
+  }
+
+  public getRpiPort(): number {
+    return this.rpiPort;
+  }
+
+  public setCameraEndpoint(camId: string, ip: string, port: number) {
+    if (camId === 'cam_L1_B') {
+      this.rpiIp = ip;
+      this.rpiPort = port;
+      this.cameras[1].ip_address = ip;
+      this.cameras[1].port = port;
+    } else if (camId === 'cam_L1_A') {
+      this.sparsh5gIp = ip;
+      this.sparsh5gPort = port;
+      this.cameras[0].ip_address = ip;
+      this.cameras[0].port = port;
+    }
+  }
+
+  public getCameraDiagnostics() {
+    return {
+      cam_L1_A: {
+        ip: this.sparsh5gIp,
+        port: this.sparsh5gPort,
+        reachable: this.isSparsh5gReachable,
+        status: this.cameras[0].status
+      },
+      cam_L1_B: {
+        ip: this.rpiIp,
+        port: this.rpiPort,
+        candidate_ips: this.rpiCandidateIps,
+        reachable: this.isRpiReachable,
+        status: this.cameras[1].status,
+        note: this.isRpiReachable
+          ? 'Raspberry Pi camera stream online'
+          : `Configured RPi (${this.rpiIp}:${this.rpiPort}) unreachable or empty HTTP reply; using calibrated slot fallback`
+      }
+    };
   }
 }
 

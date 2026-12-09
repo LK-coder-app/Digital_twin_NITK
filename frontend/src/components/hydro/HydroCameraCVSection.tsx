@@ -8,8 +8,8 @@ import {
 import { getBackendUrl } from '../../utils/apiUrl';
 
 const BACKEND_URL = getBackendUrl();
-const SPARSH_DIRECT_URL = 'http://192.168.0.21:8088';
-const RPI_DIRECT_URL = 'http://192.168.0.44:8085';
+const RASP_CAM1_DIRECT_URL = 'http://192.168.0.30:8086';
+const RASP_CAM2_DIRECT_URL = 'http://192.168.0.30:8085';
 
 // All 120 Canonical Plant IDs (3 Layers x 5 Tubes x 8 Holes)
 const ALL_PLANT_IDS: string[] = [];
@@ -236,7 +236,7 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
               </h2>
               <span className="px-2 py-0.5 text-[9px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                 <Radio size={10} className="animate-ping" />
-                6 Cameras Online
+                4 Cameras Online
               </span>
               {summary && summary.dual_camera_plants_count > 0 && (
                 <span className="px-2 py-0.5 text-[9px] font-bold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
@@ -263,7 +263,7 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
                 selectedLayer === 'all' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
-              All Layers (6)
+              All Layers (4)
             </button>
             <button
               onClick={() => setSelectedLayer(1)}
@@ -280,14 +280,6 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
               }`}
             >
               L2 Veg
-            </button>
-            <button
-              onClick={() => setSelectedLayer(3)}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
-                selectedLayer === 3 ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              L3 Mature
             </button>
           </div>
 
@@ -379,10 +371,66 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
         </div>
       )}
 
+      {/* ── Separate Rasp Camera Feed Selector Bar ── */}
+      <div className="bg-slate-900/70 border-b border-slate-800/80 px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+            Separate Feeds:
+          </span>
+          <button
+            onClick={() => setViewMode('grid')}
+            className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+              viewMode === 'grid'
+                ? 'bg-cyan-600 text-white shadow'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            All Cameras Grid
+          </button>
+          {cameras.map((cam, idx) => (
+            <button
+              key={cam.cam_id}
+              onClick={() => {
+                setActiveCamId(cam.cam_id);
+                setViewMode('focus');
+              }}
+              className={`px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                viewMode === 'focus' && activeCamId === cam.cam_id
+                  ? 'bg-emerald-600 text-white shadow'
+                  : 'bg-slate-800/90 text-slate-300 hover:bg-slate-700 border border-slate-700/70'
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${cam.status === 'online' ? 'bg-emerald-300 animate-pulse' : 'bg-cyan-400'}`} />
+              <span>Rasp Camera {idx + 1} Feed</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { id: 'cam_L1_A', label: 'Rasp Cam 1 Stream' },
+            { id: 'cam_L1_B', label: 'Rasp Cam 2 Stream' },
+            { id: 'cam_L2_A', label: 'Rasp Cam 3 Stream' },
+            { id: 'cam_L2_B', label: 'Rasp Cam 4 Stream' },
+          ].map((s) => (
+            <a
+              key={s.id}
+              href={`${BACKEND_URL}/api/hydro/cameras/${s.id}/stream`}
+              target="_blank"
+              rel="noreferrer"
+              className="group relative px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:via-teal-400 hover:to-cyan-400 text-slate-950 text-xs font-extrabold tracking-wide flex items-center gap-1.5 border border-emerald-200/40 shadow-[0_0_12px_rgba(20,184,166,0.35)] hover:shadow-[0_0_18px_rgba(34,211,238,0.55)] transition-all duration-200 hover:-translate-y-0.5"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-950 animate-pulse" />
+              <ExternalLink size={12} className="transition-transform group-hover:scale-110" />
+              <span>{s.label}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
       {/* ── Main Camera Matrix / Feeds ── */}
       <div className="flex-1 p-4 overflow-y-auto">
         {viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
             {filteredCameras.map((cam) => {
               const isRpiHardware = cam.is_hardware;
               const hasAlert = cam.chlorosis_detected || cam.necrosis_detected;
@@ -495,42 +543,40 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
                     onClick={() => setViewMode('grid')}
                     className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors cursor-pointer"
                   >
-                    ← Back to 6-Cam Grid
+                    ← Back to 4-Cam Grid
                   </button>
                   <span className="font-bold text-white text-sm">{activeCam.name}</span>
                   {activeCam.cam_id === 'cam_L1_A' ? (
-                    <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
-                      <Cpu size={11} /> SPARSH 5G AI Primary
+                    <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                      <Cpu size={11} /> Rasp Camera 1 • Basil Saplings CV
                     </span>
                   ) : activeCam.cam_id === 'cam_L1_B' ? (
-                    <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                      <Cpu size={11} /> RPi 5 Secondary Edge
+                    <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
+                      <Cpu size={11} /> Rasp Camera 2 • Slot Surveillance
                     </span>
                   ) : null}
                 </div>
 
-                {/* Quick Dual-Camera Toggle */}
-                <div className="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-                  <button
-                    onClick={() => setActiveCamId('cam_L1_A')}
-                    className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                      activeCam.cam_id === 'cam_L1_A'
-                        ? 'bg-cyan-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    1. SPARSH 5G (Primary)
-                  </button>
-                  <button
-                    onClick={() => setActiveCamId('cam_L1_B')}
-                    className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                      activeCam.cam_id === 'cam_L1_B'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    2. RPi 5 (Secondary)
-                  </button>
+                {/* Quick Multi-Camera Toggle */}
+                <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+                  {[
+                    { id: 'cam_L1_A', label: '1. Rasp Cam 1' },
+                    { id: 'cam_L1_B', label: '2. Rasp Cam 2' },
+                    { id: 'cam_L2_A', label: '3. Rasp Cam 3' },
+                    { id: 'cam_L2_B', label: '4. Rasp Cam 4' },
+                  ].map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => setActiveCamId(c.id)}
+                      className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                        activeCam.cam_id === c.id
+                          ? 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-slate-950 shadow-sm'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -554,27 +600,23 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
                     {liveStreamActive ? 'Live Active' : 'Paused'}
                   </button>
 
-                  {activeCam.cam_id === 'cam_L1_A' && (
+                  {(activeCam.cam_id === 'cam_L1_A' || activeCam.cam_id === 'cam_L1_B' || activeCam.cam_id === 'cam_L2_A' || activeCam.cam_id === 'cam_L2_B') && (
                     <a
-                      href={`${SPARSH_DIRECT_URL}/stream`}
+                      href={
+                        activeCam.cam_id === 'cam_L1_A'
+                          ? `${RASP_CAM1_DIRECT_URL}/stream`
+                          : activeCam.cam_id === 'cam_L1_B'
+                          ? `${RASP_CAM2_DIRECT_URL}/frame/cam_L1_A`
+                          : activeCam.cam_id === 'cam_L2_A'
+                          ? 'http://192.168.0.30:8087/stream'
+                          : 'http://192.168.0.30:8088/stream'
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition-colors"
-                      title="Open direct SPARSH 5G stream in new window"
+                      className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:via-teal-400 hover:to-cyan-400 text-slate-950 text-xs font-extrabold shadow-[0_0_10px_rgba(20,184,166,0.35)] transition-all"
+                      title={`Open direct ${activeCam.name} stream in new window`}
                     >
-                      <ExternalLink size={12} /> Direct 5G Stream
-                    </a>
-                  )}
-
-                  {activeCam.cam_id === 'cam_L1_B' && (
-                    <a
-                      href={`${RPI_DIRECT_URL}/stream.mjpeg`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition-colors"
-                      title="Open direct Raspberry Pi stream in new window"
-                    >
-                      <ExternalLink size={12} /> Direct Pi Stream
+                      <ExternalLink size={12} /> Direct Stream
                     </a>
                   )}
                 </div>
@@ -1078,7 +1120,7 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    1. SPARSH 5G AI Camera
+                    1. Rasp Camera 1 (Basil Saplings)
                   </button>
                   <button
                     onClick={() => {
@@ -1091,7 +1133,7 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    2. Raspberry Pi 5 Camera
+                    2. Rasp Camera 2 (Slots)
                   </button>
                 </div>
               </div>
@@ -1142,7 +1184,7 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
                 <div className="py-20 flex flex-col items-center justify-center gap-3">
                   <RefreshCw size={32} className="animate-spin text-violet-400" />
                   <p className="text-sm font-semibold text-slate-300">
-                    Running YOLOv8 fine-tuned inference &amp; ExG colorimetric foliar analysis on {selectedDiagnoseCamId === 'cam_L1_A' ? 'SPARSH 5G Camera' : 'Raspberry Pi 5 Camera'} for {selectedAiCrop}...
+                    Running YOLOv8 fine-tuned inference &amp; ExG colorimetric foliar analysis on {selectedDiagnoseCamId === 'cam_L1_A' ? 'Rasp Camera 1' : 'Rasp Camera 2'} for {selectedAiCrop}...
                   </p>
                   <p className="text-xs text-slate-500 font-mono">
                     Ingesting active camera live frame, segmenting canopy, quantifying chlorosis/necrosis hues and pathological markers
@@ -1156,7 +1198,7 @@ export const HydroCameraCVSection: React.FC<HydroCameraCVSectionProps> = ({
                       <Camera size={14} className="text-violet-400" />
                       <span className="text-slate-400">Analyzed Camera Source:</span>
                       <span className="font-bold text-white">
-                        {aiPhenotypeData.camera_name || (selectedDiagnoseCamId === 'cam_L1_A' ? 'Camera 1: SPARSH 5G AI Camera' : 'Camera 2: Raspberry Pi 5 Camera')}
+                        {aiPhenotypeData.camera_name || (selectedDiagnoseCamId === 'cam_L1_A' ? 'Rasp Camera 1 (Basil Saplings)' : 'Rasp Camera 2 (Slot Surveillance)')}
                       </span>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">

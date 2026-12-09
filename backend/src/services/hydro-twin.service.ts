@@ -10,10 +10,14 @@ export interface HydroTwinState {
     water_temp?: number;
     air_temp?: number;
     light_intensity?: number;
+    light_layer_1?: number;
+    light_layer_2?: number;
+    light_layer_3?: number;
     status?: string;
     lastUpdated?: Date;
     dbNodeId?: number;
     dbSensors?: any[];
+    [key: string]: any;
   }
 }
 
@@ -109,7 +113,7 @@ class HydroDigitalTwinEngine {
     const statuses: string[] = [];
 
     // Helper map of all possible sensor fields
-    const telemetryFields = ['ph', 'tds', 'turbidity', 'water_temp', 'air_temp', 'light_intensity'] as const;
+    const telemetryFields = ['ph', 'tds', 'turbidity', 'water_temp', 'air_temp', 'light_intensity', 'light_layer_1', 'light_layer_2', 'light_layer_3'] as const;
     const hasTelemetry = telemetryFields.some(field => payload[field] !== undefined);
 
     if (hasTelemetry) {
@@ -183,7 +187,7 @@ class HydroDigitalTwinEngine {
       }
 
       // Check if telemetry fields are present
-      const telemetryFields = ['ph', 'tds', 'turbidity', 'water_temp', 'air_temp', 'light_intensity'] as const;
+      const telemetryFields = ['ph', 'tds', 'turbidity', 'water_temp', 'air_temp', 'light_intensity', 'light_layer_1', 'light_layer_2', 'light_layer_3'] as const;
       const hasTelemetry = telemetryFields.some(field => payload[field] !== undefined);
 
       // Insert sensor readings (throttled to once per 1 hour)
@@ -196,7 +200,11 @@ class HydroDigitalTwinEngine {
         for (const field of telemetryFields) {
           const sValue = payload[field];
           if (sValue !== undefined) {
-            const dbSensor = state.dbSensors.find((s: any) => s.sensorType === field);
+            const dbSensor = state.dbSensors.find((s: any) => 
+              s.sensorType === field ||
+              (field === 'light_intensity' && s.sensorType.startsWith('light_layer')) ||
+              (field.startsWith('light_layer') && s.sensorType === field)
+            );
             if (dbSensor) {
               const sStatus = hydroAlertEngine.evaluateSensor(field, sValue);
 

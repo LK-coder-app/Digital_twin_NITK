@@ -3,6 +3,7 @@ import { Play, Pause, RotateCcw, Sliders, Settings2, Database } from "lucide-rea
 import type { LettuceEnvironmentalStats, NutrientSolution, ReservoirStats } from "../../types";
 import { useTheme } from "../ThemeProvider";
 import { GrowthCard } from "./GrowthCard";
+import { Mas1ScenarioLab } from "./Mas1ScenarioLab";
 import type { PlantStage, PlantSpecies } from "./PlantSVG";
 
 interface ControlsPanelProps {
@@ -693,6 +694,14 @@ export default function ControlsPanel({
               {getScenarioDescription(scenario)}
             </p>
           </div>
+
+          {/* MAS-1 AUTONOMOUS SCENARIO LAB */}
+          <Mas1ScenarioLab
+            isDark={isDark}
+            cropType={cropType || "Lettuce"}
+            environmentalStats={environmentalStats}
+            onStatsChange={onStatsChange}
+          />
 
           {/* PLANT GROWTH STAGE CONTROL DASHBOARD (Futuristic Sci-Fi HUD Growth Cards) */}
           <div className={`flex flex-col space-y-2 p-2.5 rounded-xl border border-slate-800/80 text-slate-100 font-mono shrink-0 select-none ${isDark ? "bg-[#071416]/95 backdrop-blur-md shadow-2xl" : "bg-white shadow-lg"}`}>

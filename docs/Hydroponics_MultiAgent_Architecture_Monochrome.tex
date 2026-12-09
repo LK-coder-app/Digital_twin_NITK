@@ -1,0 +1,308 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+\sloppy
+\emergencystretch=3em
+
+\title{\textbf{Multi-Agent Cognitive Architecture for Precision Hydroponic Digital Twins}\\[4pt]
+\large Complete Agent Inventory, Mathematical Formulations, Data Pipelines, Tooling, and Architectural Novelty}
+\author{NITK Smart IoT Testbed --- Hydroponics Digital Twin Platform}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Executive Overview and System Topology}
+The Hydroponics Digital Twin is a closed-loop cyber-physical platform deployed on a local server (\texttt{192.168.0.21}, Backend API \texttt{:3002}, Frontend \texttt{:5174}). Unlike conventional threshold-based bang-bang controllers that evaluate each sensor independently, the platform coordinates \textbf{17 specialized software agents} organized across four complementary layers:
+\begin{enumerate}
+  \item \textbf{Hydro-AI Copilot Layer (4 Agents):} Conversational supervision, live anomaly guarding, read-only SQL analytics, and LLM-assisted dosing forecasts via local Ollama models.
+  \item \textbf{MAS-1 Scenario Creation \& Research Layer (5 Agents):} Autonomous hypothesis generation, versioned scenario storage in PostgreSQL, hourly Digital Twin simulation, A/B layer planning, and post-experiment statistical verification.
+  \item \textbf{BioCirca-Hydro Cognitive Multi-Objective Layer (6 Agents):} Real-time 5-second WebSocket (\texttt{hydro:multiagent}) multi-timescale physical-biological arbitration across canopy light, dissolved oxygen, solution chemistry, circadian leaf kinematics, and pump cavitation safety.
+  \item \textbf{Computer Vision \& Diagnostic Layer (2 Agents):} 10-slot overhead camera tracking and YOLOv8 phenotyping fused with aqueous sensor telemetry.
+\end{enumerate}
+
+\subsection{Edge Hardware and Telemetry Ingestion}
+\begin{itemize}
+  \item \textbf{Arduino Nano 33 IoT:} Reads 3$\times$ BH1750 light sensors (\texttt{light\_layer\_1, 2, 3}), DS18B20 (\texttt{water\_temperature}), DHT22 (\texttt{temperature}, \texttt{humidity}), pH, TDS, and Turbidity; posts JSON telemetry via HTTP (\texttt{192.168.0.21:8080}) to ThingsBoard and oneM2M (\texttt{8081}), synchronized into PostgreSQL (\texttt{Digital\_twin\_dev\_11} and \texttt{Digital\_twin."Testbeds"}).
+  \item \textbf{VEGA ARIES IoT v2 + WiZ Smart Switch (\texttt{192.168.0.53}):} Samples onboard BMI088 IMU acceleration deltas and APDS-9960 proximity gestures; streams unicast UDP (\texttt{192.168.0.21:5005}) to \texttt{AriesVibrationService}, where $\text{vibration} \ge 1.50\,\text{m/s}^2$ indicates \texttt{PUMP ON} and $< 1.50\,\text{m/s}^2$ indicates \texttt{STOPPED}.
+  \item \textbf{Overhead Cameras (Raspberry Pi / 5G):} Streams MJPEG frames across 10 plant slots for YOLOv8 leaf segmentation and disease classification.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, draw=black, fill=white, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.85cm, text width=3.1cm, line width=0.8pt},
+  widebox/.style={rectangle, draw=black, fill=white, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.8cm, text width=13.2cm, line width=1.0pt},
+  arr/.style={-{Stealth[length=2.2mm]}, draw=black, line width=0.8pt}
+]
+\node[box] (hw1) at (0,3.2) {\textbf{Arduino Nano 33 IoT}\\BH1750, DS18B20, DHT22\\pH, TDS, Turbidity};
+\node[box] (hw2) at (3.6,3.2) {\textbf{ARIES IoT v2 + WiZ}\\BMI088 (UDP 5005)\\Relay (192.168.0.53)};
+\node[box] (hw3) at (7.2,3.2) {\textbf{RPi / 5G Cameras}\\10-Slot MJPEG\\YOLOv8 Phenotyping};
+\node[box] (hw4) at (10.8,3.2) {\textbf{ThingsBoard / oneM2M}\\HTTP 8080 / 8081\\PostgreSQL Sync};
+
+\node[widebox] (twin) at (5.4,1.8) {\textbf{HydroDigitalTwinEngine + PostgreSQL (\texttt{Digital\_twin\_dev\_11} \& \texttt{Digital\_twin})}\\In-memory State (\texttt{T1--T4, CENTRAL, PUMP}) $\mid$ Socket.IO $\mid$ \texttt{SensorReading} $\mid$ \texttt{ScenarioLibrary}};
+
+\node[box] (ag1) at (0,0.3) {\textbf{Hydro-AI Copilot (4)}\\Coordinator, Live,\\SQL, Sim (Ollama)};
+\node[box] (ag2) at (3.6,0.3) {\textbf{MAS-1 Research (5)}\\Hypothesis, Builder, Sim,\\Planner, Analyst};
+\node[box] (ag3) at (7.2,0.3) {\textbf{BioCirca-Hydro (6)}\\DLI, DO/Q10, Chemistry,\\Turgor, Cavitation, Arb.};
+\node[box] (ag4) at (10.8,0.3) {\textbf{CV Agents (2)}\\BasilCVAgentService\\HydroCameraCVService};
+
+\draw[arr] (hw1) -- (hw1 |- twin.north);
+\draw[arr] (hw2) -- (hw2 |- twin.north);
+\draw[arr] (hw3) -- (hw3 |- twin.north);
+\draw[arr] (hw4) -- (hw4 |- twin.north);
+
+\draw[arr] (ag1 |- twin.south) -- (ag1);
+\draw[arr] (ag2 |- twin.south) -- (ag2);
+\draw[arr] (ag3 |- twin.south) -- (ag3);
+\draw[arr] (ag4 |- twin.south) -- (ag4);
+\end{tikzpicture}%
+}
+\caption{Monochrome system architecture of the Hydroponics Multi-Agent Digital Twin.}
+\end{figure}
+
+\section{Layer 1: Hydro-AI Copilot Agents (Conversational \& Analytical)}
+Implemented in \texttt{backend/src/services/hydro-ai/} and exposed via \texttt{/api/hydro/ai/*}.
+
+\subsection{Agent A1: HydroAiCoordinator (Master Chat Supervisor)}
+\begin{itemize}
+  \item \textbf{Setup:} Stateless TypeScript supervisor invoking local Ollama (\texttt{qwen2.5:3b}, temperature $0.1$--$0.2$) with a deterministic keyword fallback router if Ollama is offline.
+  \item \textbf{Data Used:} Natural-language user queries from \texttt{HydroAiChatDrawer.tsx} and tool outputs from downstream agents.
+  \item \textbf{Formulas:} None (structured JSON tool-call dispatch).
+  \item \textbf{Tools Used:} Ollama REST API (\texttt{/api/chat}), \texttt{HydroLiveAgent}, \texttt{HydroSqlAgent}, \texttt{HydroSimAgent}, and \texttt{Mas1ScenarioService}.
+\end{itemize}
+
+\subsection{Agent A2: HydroLiveAgent (Real-Time Telemetry Guard)}
+\begin{itemize}
+  \item \textbf{Setup:} Evaluates live snapshots of nodes \texttt{T1--T4}, \texttt{CENTRAL}, and \texttt{PUMP} via \texttt{qwen2.5:1.5b} (\texttt{/api/generate}, \texttt{num\_predict: 50}).
+  \item \textbf{Data Used:} Live \texttt{ph}, \texttt{tds}, \texttt{turbidity}, \texttt{water\_temp}, \texttt{air\_temp}, \texttt{light\_intensity}, and \texttt{status} from \texttt{hydroTwinEngine.getTwinState()}.
+  \item \textbf{Formulas:} Mean pH and mean TDS aggregation across active nodes:
+  \[
+    \overline{\text{pH}} = \frac{1}{N}\sum_{i=1}^{N}\text{pH}_i, \qquad \overline{\text{TDS}} = \frac{1}{N}\sum_{i=1}^{N}\text{TDS}_i
+  \]
+  and rule-bound checks ($\text{pH} \in [5.8, 6.8]$, $\text{TDS} \in [600, 800]\,\text{ppm}$, $T_w \le 25^\circ\text{C}$, $T_a \in [20, 28]^\circ\text{C}$, $\text{Turbidity} \le 20\,\text{NTU}$).
+  \item \textbf{Tools Used:} \texttt{hydroTwinEngine}, Ollama \texttt{qwen2.5:1.5b}.
+\end{itemize}
+
+\subsection{Agent A3: HydroSqlAgent (Read-Only Historical SQL Analyst)}
+\begin{itemize}
+  \item \textbf{Setup:} Generates PostgreSQL \texttt{SELECT} queries from natural-language questions using \texttt{qwen2.5-coder:1.5b}, protected by a strict SQL sandbox (\texttt{validateQuerySafety}) and self-healing \texttt{JOIN} repair (\texttt{repairSqlQuery}).
+  \item \textbf{Data Used:} 48-hour historical baselines from \texttt{sensor\_readings}, \texttt{sensors}, \texttt{nodes}, and \texttt{alerts} in PostgreSQL.
+  \item \textbf{Formulas:} SQL aggregations (\texttt{AVG}, \texttt{MIN}, \texttt{MAX}, \texttt{COUNT}) over 48-hour rolling windows.
+  \item \textbf{Tools Used:} Prisma \texttt{\$queryRaw}, regex AST/keyword guardrails, Ollama \texttt{qwen2.5-coder:1.5b}.
+\end{itemize}
+
+\subsection{Agent A4: HydroSimAgent (Biochemical Dosing Forecaster)}
+\begin{itemize}
+  \item \textbf{Setup:} Reasoning agent using \texttt{deepseek-r1:1.5b} with \texttt{<think>...</think>} chain-of-thought extraction, caching forecasts in \texttt{hydroAiRegistry}.
+  \item \textbf{Data Used:} Live node snapshot + user ``what-if'' scenarios.
+  \item \textbf{Formulas:} Reservoir titration and dilution rules (50\,L reference):
+  \begin{align*}
+    V_{\text{acid/base}}\,(\text{mL}) &= \frac{|\Delta \text{pH}|}{0.1} \times 0.5, \qquad
+    V_{\text{stock}}\,(\text{mL}) = \frac{\Delta \text{TDS}}{15} \times 10,\\
+    V_{\text{RO}}\,(\text{L}) &= \frac{\text{TDS} - \text{TDS}_{\text{target}}}{15}
+  \end{align*}
+  \item \textbf{Tools Used:} Ollama \texttt{deepseek-r1:1.5b}, \texttt{hydroTwinEngine}, \texttt{hydroAiRegistry}.
+\end{itemize}
+
+\section{Layer 2: MAS-1 Autonomous Scenario Creation \& Research (5 Agents)}
+Implemented in \texttt{backend/src/services/hydro-ai/mas1/} and backed by four PostgreSQL tables (\texttt{scenario\_library}, \texttt{scenario\_simulation\_runs}, \texttt{scenario\_experiments}, \texttt{scenario\_findings}) plus \texttt{Mas1ScenarioLab.tsx}. This eliminates the ``hardcoded preset scenarios'' limitation.
+
+\subsection{Agent M1: HypothesisAgent}
+\begin{itemize}
+  \item \textbf{Setup:} Scans live layer snapshots (\texttt{T1--T4}, \texttt{CENTRAL}), 24-hour \texttt{SensorReading} statistics, past \texttt{ScenarioFinding} records, and crop recipe rules (\texttt{CROP\_RECIPES} for Lettuce, Spinach, Tomato, Coriander, Basil). Uses auto-detected Ollama model (\texttt{agrimind:latest} / \texttt{qwen2.5:3b} / \texttt{mistral:7b}) with deterministic anomaly-driven fallback.
+  \item \textbf{Data Used:} Live telemetry, 24h min/max/avg history, previous experiment verdicts, optional user goal (e.g., ``raise TDS 10\% at night on layer 2'').
+  \item \textbf{Formulas:} Recipe gap detection: $\Delta \text{TDS}_{\%} = \text{clamp}\!\left(\frac{\text{TDS}_{\min} - \text{TDS}_{\text{live}}}{\max(\text{TDS}_{\text{live}}, 50)} \times 100,\, 8,\, 25\right)$.
+  \item \textbf{Tools Used:} \texttt{mas1-telemetry.helper.ts}, Prisma ORM, Ollama JSON mode.
+\end{itemize}
+
+\subsection{Agent M2: ScenarioBuilderAgent}
+\begin{itemize}
+  \item \textbf{Setup:} Converts a \texttt{HypothesisProposal} into a validated, machine-readable record in \texttt{scenario\_library}; supports lineage versioning (\texttt{parentScenarioId}, incrementing \texttt{version}) and archival (\texttt{retireScenario}).
+  \item \textbf{Data Used:} Proposal parameters, crop safety envelopes.
+  \item \textbf{Formulas:} Parameter clamping ($\text{TDS}\,\Delta \in [-50\%, +60\%]$, $\Delta \text{pH} \in [-1.5, +1.5]$, $\Delta T_w \in [-8, +10]^\circ\text{C}$, pump duty $\in [0\%, 100\%]$, duration $\in [1, 168]\,\text{h}$).
+  \item \textbf{Tools Used:} Prisma \texttt{ScenarioLibrary} model.
+\end{itemize}
+
+\subsection{Agent M3: SimulationAgent}
+\begin{itemize}
+  \item \textbf{Setup:} Executes an hourly Digital Twin simulation over \texttt{durationHours} seeded with live telemetry and persists trajectories and risk metrics in \texttt{scenario\_simulation\_runs}.
+  \item \textbf{Data Used:} Live layer baseline (\texttt{ph}, \texttt{tds}, \texttt{water\_temp}, \texttt{air\_temp}, \texttt{light\_lux}), scenario perturbations, \texttt{CROP\_RECIPES}, and \texttt{safetyBounds}.
+  \item \textbf{Formulas:}
+  \[
+    \text{DO}_{\text{sim}} = \max\!\left(2.0,\; (10.5 - 0.16\,T_w)\cdot(0.4 + 0.6\,d_{\text{pump}})\right)
+  \]
+  \[
+    \text{RiskScore} = \min\!\left(100,\; \max\!\left(5,\; 22\,N_{\text{violations}} + \max(0, 70 - H_{\text{final}})\cdot 0.8 + \max(0, 6 - \text{DO}_{\text{final}})\cdot 12\right)\right)
+  \]
+  \item \textbf{Tools Used:} Deterministic physics engine + optional Ollama narrative summary, Prisma \texttt{ScenarioSimulationRun}.
+\end{itemize}
+
+\subsection{Agent M4: ExperimentPlannerAgent}
+\begin{itemize}
+  \item \textbf{Setup:} Assigns the treatment layer (\texttt{T1--T4}) and selects the scientifically fairest control layer by minimizing baseline divergence across live telemetry, storing the plan in \texttt{scenario\_experiments}.
+  \item \textbf{Data Used:} Live snapshots across \texttt{T1}, \texttt{T2}, \texttt{T3}, \texttt{T4}.
+  \item \textbf{Formulas:} Normalized Euclidean baseline distance:
+  \[
+    D(a, b) = \sqrt{\left(\frac{\text{pH}_a - \text{pH}_b}{1.0}\right)^2 + \left(\frac{\text{TDS}_a - \text{TDS}_b}{200}\right)^2 + \left(\frac{T_{w,a} - T_{w,b}}{3.0}\right)^2 + \left(\frac{L_a - L_b}{3000}\right)^2}
+  \]
+  \item \textbf{Tools Used:} \texttt{getLiveLayerSnapshots()}, Prisma \texttt{ScenarioExperiment}.
+\end{itemize}
+
+\subsection{Agent M5: AnalystAgent}
+\begin{itemize}
+  \item \textbf{Setup:} Compares actual live post-experiment telemetry on both treatment and control layers against \texttt{SimulationAgent}'s prediction and persists a verdict in \texttt{scenario\_findings}.
+  \item \textbf{Data Used:} Experiment baselines, latest simulation prediction, current live telemetry.
+  \item \textbf{Formulas:}
+  \begin{align*}
+    E_{\text{pred}}\,(\%) = \frac{1}{3}\Bigg(&\frac{|\text{pH}_{\text{act}} - \text{pH}_{\text{pred}}|}{\max(\text{pH}_{\text{pred}}, 1)} + \frac{|\text{TDS}_{\text{act}} - \text{TDS}_{\text{pred}}|}{\max(\text{TDS}_{\text{pred}}, 50)} \\
+    &+ \frac{|T_{w,\text{act}} - T_{w,\text{pred}}|}{\max(T_{w,\text{pred}}, 10)}\Bigg) \times 100
+  \end{align*}
+  \[
+    \text{Confidence} = \text{clamp}\!\left(\min\!\left(1,\, 0.55 + \frac{t_{\text{elapsed}}}{120}\right) \cdot \max\!\left(0.2,\, 1 - \frac{E_{\text{pred}}}{50}\right),\; 0.25,\; 0.98\right)
+  \]
+  Verdict thresholds: \texttt{CONFIRMED} ($E_{\text{pred}} \le 8\%$), \texttt{PARTIAL} ($\le 20\%$), \texttt{REFUTED} ($> 20\%$), or \texttt{INCONCLUSIVE} ($t < 2\,\text{min}$ with negligible delta).
+  \item \textbf{Tools Used:} Prisma \texttt{ScenarioFinding}, Ollama JSON insight summary.
+\end{itemize}
+
+\section{Layer 3: BioCirca-Hydro 6-Agent Cognitive System}
+Implemented in \texttt{backend/src/services/hydro-agents/}, orchestrated every 5 seconds by \texttt{biocirca-orchestrator.service.ts}, streamed via Socket.IO event \texttt{hydro:multiagent}, and rendered in \texttt{BioCircaCockpit.tsx}.
+
+\subsection{Agent 1: 3-Layer DLI Synthesizer (Canopy Photobiology)}
+\begin{itemize}
+  \item \textbf{Setup \& Data:} Reads \texttt{light\_layer\_1} (top), \texttt{light\_layer\_3} (mid), \texttt{light\_layer\_2} (bottom), and real-time clock; resets daily accumulator at UTC midnight.
+  \item \textbf{Formulas:}
+  \[
+    \text{PAR} \approx \frac{\text{Lux}}{54.0}\;(\mu\text{mol}\cdot\text{m}^{-2}\cdot\text{s}^{-1}), \qquad
+    \text{DLI}(t) = \int \text{PAR}(t)\,dt \times 10^{-6} \times 3600\;(\text{mol}\cdot\text{m}^{-2}\cdot\text{day}^{-1})
+  \]
+  \[
+    k = -\frac{\ln(\text{Lux}_{\text{bottom}} / \text{Lux}_{\text{top}})}{z_{\text{canopy}}}, \qquad z_{\text{canopy}} = 0.6\,\text{m}
+  \]
+  \item \textbf{Output:} Layer-wise PAR/DLI, extinction coefficient $k$, upper-canopy hotspot ($\text{PAR}_1 > 380$) or lower-canopy starvation ($k > 2.0, \text{PAR}_3 < 35$) alerts.
+\end{itemize}
+
+\subsection{Agent 2: Henry's Law DO \& Thermal Decoupling (Biothermodynamics)}
+\begin{itemize}
+  \item \textbf{Setup \& Data:} Reads \texttt{water\_temperature} ($T_w$), \texttt{air\_temperature} ($T_a$), \texttt{humidity}, and pump running state.
+  \item \textbf{Formulas:}
+  \[
+    \text{DO}_{\text{sat}}(T_w) = 14.652 - 0.41022\,T_w + 0.007991\,T_w^2 - 0.000077774\,T_w^3\;(\text{mg/L})
+  \]
+  \[
+    \text{DO}_{\text{eff}} = \begin{cases} 0.94\,\text{DO}_{\text{sat}}, & \text{pump ON}\\ 0.68\,\text{DO}_{\text{sat}}, & \text{pump OFF} \end{cases}, \qquad
+    \Delta T = T_w - T_a, \qquad Q_{10} = 2^{(T_w - 20)/10}
+  \]
+  \item \textbf{Output:} Hypoxia urgency score ($92$ CRITICAL if $\text{DO}_{\text{eff}} < 5.5\,\text{mg/L}$ or $T_w \ge 28^\circ\text{C}$).
+\end{itemize}
+
+\subsection{Agent 3: Solution Ionic Drift \& Chemical Aging (Aqueous Chemistry)}
+\begin{itemize}
+  \item \textbf{Setup \& Data:} Tracks \texttt{ph}, \texttt{tds}, \texttt{turbidity}, and cumulative run days in memory.
+  \item \textbf{Formulas:}
+  \[
+    \beta = \left|\frac{\Delta \text{pH}}{\Delta t}\right|^{-1}, \qquad
+    \text{Autotoxicity} = \min\!\left(100,\; \alpha_1 \cdot \text{Turbidity} + \alpha_2 \cdot \frac{|\text{TDS} - \text{TDS}_{\text{init}}|}{\max(\text{TDS}_{\text{init}}, 100)}\right)
+  \]
+  with $\alpha_1 = 0.02$, $\alpha_2 = 25.0$, and $\text{DaysToFlush} = \max(0.5,\; 14 - t_{\text{days}} - \text{penalty})$.
+  \item \textbf{Output:} Buffer capacity $\beta$, autotoxicity index, and smart partial-renewal countdown.
+\end{itemize}
+
+\subsection{Agent 4: Circadian Nyctinasty \& Turgor Kinematics (Chronobiology \& Vision)}
+\begin{itemize}
+  \item \textbf{Setup \& Data:} Reads \texttt{air\_temperature}, \texttt{humidity}, clock hour $t$, and 10-slot CV plant health from \texttt{hydroCameraCvService.getPlants()}.
+  \item \textbf{Formulas:}
+  \[
+    \text{SVP}(T_a) = 0.6108\,\exp\!\left(\frac{17.27\,T_a}{T_a + 237.3}\right), \qquad
+    \text{VPD} = \text{SVP}(T_a)\cdot\left(1 - \frac{\text{RH}}{100}\right)
+  \]
+  \[
+    \hat{\theta}(t) = \theta_0 + A\cos\!\left(\frac{2\pi t}{24} - \phi\right), \quad (\theta_0 = 37^\circ,\; A = 11^\circ,\; \phi = \frac{13}{24}\cdot 2\pi)
+  \]
+  \item \textbf{Output:} Pre-stress turgor deficit alert 6--12 hours before visible wilting when droop $\hat{\theta} - \theta_{\text{obs}} \ge 9^\circ$ or $\text{VPD} > 1.8\,\text{kPa}$.
+\end{itemize}
+
+\subsection{Agent 5: Hydro-Mechanical Cavitation & Pipe Impedance Watchdog}
+\begin{itemize}
+  \item \textbf{Setup \& Data:} Reads \texttt{ariesVibrationService.getMotorVibrationStatus()} fed by ARIES IoT v2 UDP \texttt{5005} packets and WiZ Smart Switch (\texttt{192.168.0.53}).
+  \item \textbf{Diagnostics Matrix:}
+  \begin{itemize}
+    \item Switch OFF \& Vib $< 0.5\,\text{mm/s}$ $\rightarrow$ Motor Idle (Normal, urgency $10$).
+    \item Switch ON \& Vib $< 1.0\,\text{mm/s}$ $\rightarrow$ Critical Malfunction / No Rotation (urgency $98$, \textbf{Hardware Interlock}).
+    \item Switch ON \& Vib $1.0$--$3.4\,\text{mm/s}$ $\rightarrow$ Cavitation / Airlock Hazard (WARNING, urgency $84$).
+    \item Switch ON \& Vib $3.5$--$9.5\,\text{mm/s}$ $\rightarrow$ Laminar Full Pumping (Normal, urgency $15$).
+  \end{itemize}
+\end{itemize}
+
+\subsection{Agent 6: Cognitive Multi-Objective Arbitrator (Master Coordinator)}
+\begin{itemize}
+  \item \textbf{Setup:} Resolves competing proposals from Agents 1--5 using a strict priority hierarchy:
+  \[
+    \text{Agent 5 (Safety)} \gg \text{Agent 2 (Hypoxia)} \gg \text{Agent 4 (Turgor)} \gg \text{Agent 3 (Chem Aging)} \gg \text{Agent 1 (DLI)}
+  \]
+  \item \textbf{Formulas:} Normalized vote weights $w_i = \frac{u_i \cdot m_i}{\sum_j u_j \cdot m_j}$ with multipliers $m = \{1.5, 1.3, 1.15, 1.0, 0.9\}$.
+  \item \textbf{Output:} Pareto-optimal action, conflict mediation rationale, hardware interlock flag, and Explainable AI thought-trace stream.
+\end{itemize}
+
+\section{Layer 4: Computer Vision \& Diagnostic Agents (2 Agents)}
+\begin{itemize}
+  \item \textbf{BasilCvAgentService (\texttt{basil-cv-agent.service.ts}):} Runs a 1-hour PostgreSQL capture scheduler and a 45-second continuous diagnostic loop. Invokes Python YOLOv8 (\texttt{ml\_models/hydroponics\_yolov8/.venv}) to extract \texttt{leaf\_area\_px}, \texttt{leaf\_count}, \texttt{plant\_count}, \texttt{yellow\_leaf\_pct}, \texttt{black\_spot\_pct}, and \texttt{canopy\_coverage\_pct}, and fuses them with \texttt{tds}, \texttt{turbidity}, and \texttt{water\_temperature} from \texttt{Digital\_twin} DB to compute root-cause scores and sensor uncertainty.
+  \item \textbf{HydroCameraCVService (\texttt{hydro-camera-cv.service.ts}):} Polls Raspberry Pi and 5G camera feeds, maintains the 10-slot plant registry, and supplies slot health metrics to Agent 4.
+\end{itemize}
+
+\section{Complete Agent Summary Matrix}
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.11\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth}}
+\toprule
+\textbf{Agent} & \textbf{Layer} & \textbf{Inputs / Data} & \textbf{Key Formula / Logic} & \textbf{Tools / Models} \\
+\midrule
+\endhead
+HydroAiCoordinator & Copilot & User query, tool outputs & JSON tool routing + fallback & Ollama \texttt{qwen2.5:3b} \\
+HydroLiveAgent & Copilot & Live \texttt{T1--T4, CENTRAL, PUMP} & $\overline{\text{pH}}, \overline{\text{TDS}}$, limit checks & Ollama \texttt{qwen2.5:1.5b} \\
+HydroSqlAgent & Copilot & 48h DB history & \texttt{SELECT} sandbox + JOIN repair & \texttt{qwen2.5-coder:1.5b}, Prisma \\
+HydroSimAgent & Copilot & Live snapshot + scenario & 50\,L acid/base/TDS titration & Ollama \texttt{deepseek-r1:1.5b} \\
+\midrule
+HypothesisAgent & MAS-1 & Live + 24h DB + recipes & Anomaly-to-delta synthesis & Ollama / determ., Prisma \\
+ScenarioBuilderAgent & MAS-1 & Proposal JSON & Parameter clamping + versioning & Prisma \texttt{ScenarioLibrary} \\
+SimulationAgent & MAS-1 & Live baseline + bounds & Hourly $\text{DO}_{\text{sim}}$, RiskScore & Physics sim, Prisma \\
+ExperimentPlanner & MAS-1 & Live \texttt{T1--T4} snapshots & Euclidean distance $D(a,b)$ & Prisma \texttt{ScenarioExperiment} \\
+AnalystAgent & MAS-1 & Test vs Control + Sim & Error $E_{\text{pred}}\%$, Confidence & Prisma \texttt{ScenarioFinding} \\
+\midrule
+Agent 1: DLI Synth & BioCirca & \texttt{light\_layer\_1,2,3}, clock & $\text{PAR}=\text{Lux}/54$, DLI, $k$ & TypeScript, Socket.IO \\
+Agent 2: Hypoxia DO & BioCirca & $T_w$, $T_a$, RH, pump state & Henry $\text{DO}_{\text{sat}}$, $Q_{10}$, $\Delta T$ & TypeScript, Socket.IO \\
+Agent 3: Ionic Drift & BioCirca & pH, TDS, turbidity, days & $\beta=|\Delta\text{pH}/\Delta t|^{-1}$, autotoxicity & TypeScript, Socket.IO \\
+Agent 4: Chronobiol. & BioCirca & 10-slot CV, VPD, clock & $\hat{\theta}(t)=\theta_0+A\cos(\frac{2\pi t}{24}-\phi)$ & \texttt{HydroCameraCV} \\
+Agent 5: Cavitation & BioCirca & ARIES UDP 5005, WiZ & 4-zone acoustic matrix & \texttt{AriesVibration} \\
+Agent 6: Arbitrator & BioCirca & Proposals 1--5 & Priority hierarchy + votes & TypeScript, Socket.IO \\
+\midrule
+BasilCvAgentService & CV & Camera frames + DB & YOLOv8 + sensor uncertainty & Python YOLOv8, PG \\
+HydroCameraCV & CV & RPi / 5G MJPEG & 10-slot registry \& mapping & OpenCV / Express \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Novelty of the Multi-Agent Hydroponic Setup}
+\begin{enumerate}
+  \item \textbf{Sensorless Virtual Dissolved Oxygen \& $Q_{10}$ Thermal Decoupling (BioCirca Agent 2 — Primary Novelty):} Conventional IoT hydroponic testbeds either omit dissolved oxygen monitoring or rely on expensive, high-maintenance optical/electrochemical DO probes. Agent~2 eliminates the physical DO sensor by synthesizing a \textit{Virtual Dissolved Oxygen} estimate ($\text{DO}_{\text{sat}}(T_w)$ via Henry's Law polynomial) coupled with real-time pump aeration efficiency ($\text{DO}_{\text{eff}}$), water--air thermal gradient ($\Delta T = T_w - T_a$), and $Q_{10}$ root metabolic respiration flux ($2^{(T_w-20)/10}$). This enables proactive hypoxia prevention during afternoon heat spikes using only low-cost DS18B20 and DHT22 sensors.
+  \item \textbf{Chemical Buffer Capacity ($\beta$) \& Autotoxicity-Driven Predictive Reservoir Renewal (BioCirca Agent 3 — Primary Novelty):} Standard indoor farms flush and discard nutrient reservoirs on rigid calendar intervals (e.g., every 7--14 days), wasting viable nutrients and water. Agent~3 models aqueous chemical aging in real time using pH buffer capacity ($\beta = |\Delta\text{pH}/\Delta t|^{-1}$) and a phenolic exudate autotoxicity index ($\alpha_1\cdot\text{Turbidity} + \alpha_2\cdot|\Delta\text{TDS}|/\text{TDS}_{\text{init}}$) to compute a dynamic \textit{Predictive Days-to-Flush} countdown, triggering smart partial renewal only when chemical buffering degrades.
+  \item \textbf{Multi-Timescale Physical-Biological Decoupling (Agent 6 Arbitrator):} BioCirca-Hydro processes sub-second pipe acoustics (Agent~5), second-by-second thermal oxygen decoupling (Agent~2), hourly circadian leaf movements (Agent~4), and multi-day chemical buffer aging (Agent~3) concurrently, resolving conflicts through a deterministic safety-first Pareto arbitrator (Agent~6).
+  \item \textbf{Self-Evolving Scenario Library (MAS-1, Zero Hardcoding):} MAS-1 converts scenarios from static frontend presets into versioned PostgreSQL data (\texttt{scenario\_library}), autonomously discovering hypotheses from live anomalies, simulating risk in the Digital Twin before physical execution, pairing balanced A/B layers, and quantifying prediction error with confidence scores.
+  \item \textbf{Physical Hardware Interlock Overriding Biological Optimization (Agent 5):} Agent~5 cross-verifies WiZ relay commands against physical BMI088 pipe vibration (\texttt{ARIES IoT v2}), preventing dry-run pump burnouts even when biological agents demand urgent oxygenation.
+  \item \textbf{Multimodal Sensor--Vision Uncertainty Fusion & Offline-First Edge AI:} \texttt{BasilCvAgentService} fuses YOLOv8 phenotyping with aqueous sensor readings, while all LLM-backed agents run on local Ollama models with deterministic mathematical fallbacks.
+\end{enumerate}
+
+\end{document}

@@ -114,3 +114,86 @@ model Alert {
   @@index([nodeId])
   @@map("alerts")
 }
+
+model ScenarioLibrary {
+  id               Int      @id @default(autoincrement())
+  slug             String   @unique @db.VarChar(120)
+  title            String   @db.VarChar(200)
+  version          Int      @default(1)
+  parentScenarioId Int?     @map("parent_scenario_id")
+  status           String   @default("draft") @db.VarChar(30)
+  sourceType       String   @default("ai_hypothesis") @map("source_type") @db.VarChar(40)
+  cropType         String   @default("Lettuce") @map("crop_type") @db.VarChar(40)
+  hypothesis       String   @db.Text
+  rationale        String?  @db.Text
+  parameters       Json
+  durationHours    Int      @default(24) @map("duration_hours")
+  successMetric    Json     @map("success_metric")
+  safetyBounds     Json     @map("safety_bounds")
+  createdByAgent   String   @default("MAS-1") @map("created_by_agent") @db.VarChar(80)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamp(6)
+
+  simulationRuns ScenarioSimulationRun[]
+  experiments    ScenarioExperiment[]
+  findings       ScenarioFinding[]
+
+  @@index([status, cropType])
+  @@map("scenario_library")
+}
+
+model ScenarioSimulationRun {
+  id                  Int             @id @default(autoincrement())
+  scenarioId          Int             @map("scenario_id")
+  scenario            ScenarioLibrary @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  baselineSnapshot    Json            @map("baseline_snapshot")
+  predictedTrajectory Json            @map("predicted_trajectory")
+  predictedOutcome    Json            @map("predicted_outcome")
+  riskScore           Float           @map("risk_score")
+  riskLevel           String          @map("risk_level") @db.VarChar(20)
+  safetyViolations    Json            @map("safety_violations")
+  reasoning           String          @db.Text
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamp(6)
+
+  @@index([scenarioId])
+  @@map("scenario_simulation_runs")
+}
+
+model ScenarioExperiment {
+  id                     Int             @id @default(autoincrement())
+  scenarioId             Int             @map("scenario_id")
+  scenario               ScenarioLibrary @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  simulationRunId        Int?            @map("simulation_run_id")
+  testbedName            String          @default("Hydroponics") @map("testbed_name") @db.VarChar(80)
+  testLayer              String          @map("test_layer") @db.VarChar(30)
+  controlLayer           String          @map("control_layer") @db.VarChar(30)
+  selectionReason        String          @map("selection_reason") @db.Text
+  baselineTestMetrics    Json            @map("baseline_test_metrics")
+  baselineControlMetrics Json            @map("baseline_control_metrics")
+  status                 String          @default("planned") @db.VarChar(30)
+  startedAt              DateTime        @default(now()) @map("started_at") @db.Timestamp(6)
+  endedAt                DateTime?       @map("ended_at") @db.Timestamp(6)
+  createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamp(6)
+
+  @@index([scenarioId, status])
+  @@map("scenario_experiments")
+}
+
+model ScenarioFinding {
+  id                   Int             @id @default(autoincrement())
+  scenarioId           Int             @map("scenario_id")
+  scenario             ScenarioLibrary @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  experimentId         Int?            @map("experiment_id")
+  predictedSummary     Json            @map("predicted_summary")
+  actualTestMetrics    Json            @map("actual_test_metrics")
+  actualControlMetrics Json            @map("actual_control_metrics")
+  predictionErrorPct   Float           @map("prediction_error_pct")
+  verdict              String          @db.VarChar(30)
+  confidence           Float
+  findingSummary       String          @map("finding_summary") @db.Text
+  nextRecommendation   String          @map("next_recommendation") @db.Text
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamp(6)
+
+  @@index([scenarioId])
+  @@map("scenario_findings")
+}

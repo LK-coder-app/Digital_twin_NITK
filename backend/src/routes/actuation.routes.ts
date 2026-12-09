@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { thingsboardActuationService, ACTUATOR_MAPPINGS } from '../services/thingsboard-actuation.service';
+import { ariesVibrationService } from '../services/aries-vibration.service';
 
 const router = Router();
 
@@ -14,6 +15,7 @@ router.get('/:topologyId/status', async (req: Request, res: Response) => {
     const states = thingsboardActuationService.getStates(topologyId);
     const availableActuators = ACTUATOR_MAPPINGS[topologyId] || {};
     const deviceStatus = await thingsboardActuationService.getDevicesStatus(topologyId);
+    const motorVibration = topologyId === 12 ? ariesVibrationService.getMotorVibrationStatus() : undefined;
 
     return res.json({
       success: true,
@@ -21,12 +23,53 @@ router.get('/:topologyId/status', async (req: Request, res: Response) => {
       states,
       availableActuators: Object.keys(availableActuators),
       devices: deviceStatus.devices,
-      allDevicesConnected: deviceStatus.allConnected
+      allDevicesConnected: deviceStatus.allConnected,
+      motorVibration
     });
   } catch (err: any) {
     console.error('Error getting actuation status:', err);
     return res.status(500).json({ error: err.message || 'Failed to get actuation status' });
   }
+});
+
+// GET /api/actuations/12/vibration - Direct query of ARIES IoT v2 vibration sensor status
+router.get('/12/vibration', (req: Request, res: Response) => {
+  return res.json({
+    success: true,
+    data: ariesVibrationService.getMotorVibrationStatus()
+  });
+});
+
+// POST /api/actuations/12/vibration - Telemetry ingest for external ARIES vibration readings
+router.post('/12/vibration', (req: Request, res: Response) => {
+  const { vibration } = req.body;
+  if (typeof vibration === 'number') {
+    ariesVibrationService.recordExternalVibration(vibration);
+  }
+  return res.json({
+    success: true,
+    data: ariesVibrationService.getMotorVibrationStatus()
+  });
+});
+
+// POST /api/actuations/12/vibration/coupling - Toggle physical motor coupling state
+router.post('/12/vibration/coupling', (req: Request, res: Response) => {
+  const { coupled } = req.body;
+  ariesVibrationService.setMotorCoupled(Boolean(coupled));
+  return res.json({
+    success: true,
+    data: ariesVibrationService.getMotorVibrationStatus()
+  });
+});
+
+// POST /api/actuations/12/vibration/fault - Test simulated motor fault (power ON, no vibration)
+router.post('/12/vibration/fault', (req: Request, res: Response) => {
+  const { fault } = req.body;
+  ariesVibrationService.setFaultSimulation(Boolean(fault));
+  return res.json({
+    success: true,
+    data: ariesVibrationService.getMotorVibrationStatus()
+  });
 });
 
 // POST /api/actuations/control - Actuate a single actuator via ThingsBoard

@@ -2,6 +2,7 @@ import { HydroLiveAgent } from './hydro-live-agent';
 import { HydroSqlAgent } from './hydro-sql-agent';
 import { HydroSimAgent, SimForecastResult } from './hydro-sim-agent';
 import { hydroAiRegistry, HydroAiRegistryData } from './hydro-ai-registry';
+import { Mas1ScenarioService } from './mas1/mas1-orchestrator.service';
 
 const OLLAMA_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
 const SUPERVISOR_MODEL = 'qwen2.5:3b';
@@ -182,6 +183,22 @@ When answering directly or after receiving tool output, speak as a helpful, expe
 
     if (queryLower.includes('drink') || queryLower.includes('potable') || queryLower.includes('ingest')) {
       return "No! Do not drink hydroponic reservoir water. It contains concentrated mineral fertilizers (Potassium Nitrate, Calcium Nitrate, Phosphoric Acid) formulated specifically for plant roots, not human consumption.";
+    }
+
+    if (
+      queryLower.includes('create scenario') ||
+      queryLower.includes('new scenario') ||
+      queryLower.includes('propose scenario') ||
+      queryLower.includes('hypothesis') ||
+      queryLower.includes('mas-1') ||
+      queryLower.includes('mas1')
+    ) {
+      const cycle = await Mas1ScenarioService.runResearchCycle({
+        userGoal: userQuery,
+        autoStartExperiment: true,
+        runInitialAnalysis: false
+      });
+      return `[MAS-1 Scenario Research] Created "${cycle.scenario.title}" (v${cycle.scenario.version}, ID #${cycle.scenario.id}).\n• Hypothesis: ${cycle.scenario.hypothesis}\n• Twin Prediction: Health ${cycle.simulationResult.predictedOutcome.initialHealth}% → ${cycle.simulationResult.predictedOutcome.finalHealth}% | Risk: ${cycle.simulationResult.riskLevel} (${cycle.simulationResult.riskScore}/100)\n• Experiment Plan: Test=${cycle.experiment.testLayer} vs Control=${cycle.experiment.controlLayer}`;
     }
 
     if (

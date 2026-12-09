@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioCirca-Hydro: Multi-Agent AI Architecture Specification</title>
+    <style>
+        :root {
+            --primary: #0F766E;
+            --primary-dark: #115E59;
+            --text-main: #0F172A;
+            --text-muted: #475569;
+            --bg-card: #FFFFFF;
+            --border-color: #E2E8F0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #F8FAFC;
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #FFFFFF;
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            padding: 48px;
+            border: 1px solid var(--border-color);
+        }
+        .header-badge {
+            display: inline-block;
+            background: #CCFBF1;
+            color: #0F766E;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+        h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #0F172A;
+            margin: 0 0 8px 0;
+            letter-spacing: -0.5px;
+        }
+        .subtitle {
+            font-size: 15px;
+            color: #059669;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            background: #F8FAFC;
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 32px;
+            font-size: 12.5px;
+        }
+        .meta-item strong {
+            color: #0F172A;
+        }
+        h2 {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0F172A;
+            border-bottom: 2px solid #E2E8F0;
+            padding-bottom: 8px;
+            margin-top: 36px;
+            margin-bottom: 16px;
+        }
+        h3 {
+            font-size: 15px;
+            font-weight: 750;
+            color: #0F766E;
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+        p, li {
+            font-size: 14px;
+            color: #334155;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 10px 12px;
+            text-align: left;
+        }
+        th {
+            background: #0F766E;
+            color: white;
+            font-weight: 700;
+        }
+        tr:nth-child(even) {
+            background-color: #F8FAFC;
+        }
+        .code-pill {
+            background: #F1F5F9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #0F172A;
+        }
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #0F766E;
+            color: #FFFFFF;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            margin-right: 12px;
+            box-shadow: 0 2px 8px rgba(15, 118, 110, 0.25);
+        }
+        .btn-download:hover {
+            background: #115E59;
+        }
+        @media print {
+            body { padding: 0; background: white; }
+            .container { box-shadow: none; border: none; padding: 0; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="no-print" style="margin-bottom: 24px; display: flex; gap: 10px;">
+            <a href="BioCirca_Hydro_MultiAgent_Architecture_Plan.pdf" class="btn-download" download>📥 Download PDF</a>
+            <a href="BioCirca_Hydro_MultiAgent_Architecture_Plan.docx" class="btn-download" style="background:#2563EB;" download>📄 Download Word (.docx)</a>
+            <button onclick="window.print()" class="btn-download" style="background:#475569; cursor:pointer; border:none;">🖨️ Print Document</button>
+        </div>
+
+        <span class="header-badge">Autonomous Hydroponic Architecture</span>
+        <h1>BioCirca-Hydro: Multi-Agent AI Architecture</h1>
+        <div class="subtitle">Autonomous Circadian Cognitive Framework for Precision Hydroponic Digital Twin</div>
+
+        <div class="metadata-grid">
+            <div class="meta-item"><strong>Target System:</strong> Closed-Loop Benchtop Hydroponics</div>
+            <div class="meta-item"><strong>Date:</strong> November 2026</div>
+            <div class="meta-item"><strong>Hardware:</strong> 3x BH1750, DS18B20, DHT22, pH, TDS, Turbidity, Camera</div>
+            <div class="meta-item"><strong>Actuation:</strong> WiZ Smart Switch (192.168.0.53) & ARIES IoT v2</div>
+            <div class="meta-item"><strong>Architecture:</strong> 6-Agent Cognitive Multi-Objective System</div>
+            <div class="meta-item"><strong>Server Host:</strong> 192.168.0.21 (Ports: 5174 / 3002)</div>
+        </div>
+
+        <h2>1. Executive System Overview</h2>
+        <p>
+            Traditional indoor agriculture employs simple threshold-based controllers that treat variables in isolation. 
+            <strong>BioCirca-Hydro</strong> establishes an autonomous multi-agent cognitive architecture where specialized agents process disparate physical timescales: 
+            sub-second acoustic pipe vibrations, thermal respiration gradients, hourly circadian nyctinasty movements, and multi-day chemical aging. 
+            A master arbitrator resolves competing objectives to achieve biological eustress, eliminate hypoxia, and extend reservoir life without fixed-calendar water waste.
+        </p>
+
+        <h2>2. The 6 Specialized Cognitive Agents</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Agent</th>
+                    <th>Domain</th>
+                    <th>Input Telemetry</th>
+                    <th>Primary Cognitive Output</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Agent 1: 3-Layer DLI Synthesizer</strong></td>
+                    <td>Canopy Photobiology</td>
+                    <td><span class="code-pill">light_layer_1, 2, 3</span>, Clock</td>
+                    <td>Vertical light extinction (k), Layer-by-layer DLI accumulation (mol/m²/day), Under-canopy starvation alerts.</td>
+                </tr>
+                <tr>
+                    <td><strong>Agent 2: Henry's Law DO & Thermal Decoupling</strong></td>
+                    <td>Biothermodynamics</td>
+                    <td><span class="code-pill">water_temp, air_temp, humidity</span></td>
+                    <td>Virtual Dissolved Oxygen (mg/L), Q10 respiration flux, Hypoxia vulnerability urgency score.</td>
+                </tr>
+                <tr>
+                    <td><strong>Agent 3: Solution Ionic Drift & Aging</strong></td>
+                    <td>Aqueous Chemistry</td>
+                    <td><span class="code-pill">pH, TDS, Turbidity</span>, Days</td>
+                    <td>Buffer capacity (β), Phenolic root exudates index, Predictive Days-to-Flush countdown.</td>
+                </tr>
+                <tr>
+                    <td><strong>Agent 4: Circadian Nyctinasty & Turgor</strong></td>
+                    <td>Plant Chronobiology & Vision</td>
+                    <td>Overhead Camera (10 slots), VPD, Clock</td>
+                    <td>24h diurnal leaf angle harmonic fit, Pre-stress turgor deficit alert 6-12h before wilting.</td>
+                </tr>
+                <tr>
+                    <td><strong>Agent 5: Hydro-Mechanical Cavitation Watchdog</strong></td>
+                    <td>Fluid Mechanics & Acoustics</td>
+                    <td>WiZ Switch State, ARIES vibration</td>
+                    <td>Acoustic health (Laminar / Airlock / Cavitation / Stall), Emergency dry-run hardware interlock.</td>
+                </tr>
+                <tr>
+                    <td><strong>Agent 6: Cognitive Multi-Objective Arbitrator</strong></td>
+                    <td>Autonomous Coordination</td>
+                    <td>Proposals & Weights from Agents 1–5</td>
+                    <td>Pareto-optimal machine execution, conflict mediation, Explainable AI thought-trace stream.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>3. Mathematical Formulations & Working Specifications</h2>
+        
+        <h3>Agent 1: 3-Layer Canopy Penetration & Vertical DLI Synthesizer</h3>
+        <p>
+            • <strong>Formulation:</strong> PAR ≈ Lux / 54.0 (μmol·m⁻²·s⁻¹). DLI(t) = ∫ PAR(t) dt × 10⁻⁶ × 3600 (mol·m⁻²·day⁻¹).<br>
+            • <strong>Canopy Extinction:</strong> k = -ln(Lux_bottom / Lux_top) / z_canopy.<br>
+            • <strong>Function:</strong> Computes vertical photon attenuation through expanding foliage. Adjusts photoperiod ramps and prevents lower foliage starvation.
+        </p>
+
+        <h3>Agent 2: Henry’s Law Dissolved Oxygen & Thermal Decoupling Agent</h3>
+        <p>
+            • <strong>Formulation:</strong> DO_sat(T_w) = 14.652 - 0.41022·T_w + 0.007991·T_w² - 0.000077774·T_w³ (mg/L).<br>
+            • <strong>Thermal Gradient:</strong> ΔT = T_water - T_air. Root metabolic intensity Q10 factor doubles respiration demand every 10°C rise.<br>
+            • <strong>Function:</strong> Predicts root zone oxygen starvation during afternoon heat spikes and commands oxygenation pulse bursts.
+        </p>
+
+        <h3>Agent 3: Solution Ionic Drift & Chemical Aging Forecaster</h3>
+        <p>
+            • <strong>Formulation:</strong> Buffer capacity β = |ΔpH / Δt|⁻¹. Exudate Autotoxicity = α₁·Turbidity + α₂·(ΔTDS / TDS_init).<br>
+            • <strong>Longevity:</strong> Computes exact remaining chemical buffer life in days. Triggers smart partial renewal rather than dumping viable nutrients.
+        </p>
+
+        <h3>Agent 4: Circadian Nyctinasty & Turgor Kinematics Agent</h3>
+        <p>
+            • <strong>Formulation:</strong> 2D leaf angle extraction θ(t) fitted against diurnal harmonic curve: θ_hat(t) = θ₀ + A·cos(2πt/24 - φ).<br>
+            • <strong>Function:</strong> Uses edge camera frames across all 10 plant slots. Detects premature diurnal leaf droop indicating osmotic shock or root rot up to 12 hours before chlorosis.
+        </p>
+
+        <h3>Agent 5: Hydro-Mechanical Cavitation & Pipe Impedance Watchdog</h3>
+        <p>
+            • <strong>Diagnostics Matrix:</strong><br>
+            &nbsp;&nbsp;• Switch OFF & Vibration &lt; 0.5 mm/s → Motor Idle (Normal).<br>
+            &nbsp;&nbsp;• Switch ON & Vibration &lt; 1.0 mm/s → Critical Malfunction (Power ON, No Rotation / Unplugged).<br>
+            &nbsp;&nbsp;• Switch ON & Vibration 1.0–3.4 mm/s → Cavitation / Airlock Hazard (Warning).<br>
+            &nbsp;&nbsp;• Switch ON & Vibration 3.5–9.5 mm/s → Laminar Full Pumping (Confirmed Normal).<br>
+            • <strong>Function:</strong> Protects pump against dry-running and provides biological agents with verified fluid movement feedback.
+        </p>
+
+        <h3>Agent 6: Cognitive Multi-Objective Arbitrator (Master Coordinator)</h3>
+        <p>
+            • <strong>Hierarchy:</strong> Safety / Hardware Interlock (Agent 5) &gt;&gt; Hypoxia Prevention (Agent 2) &gt;&gt; Turgor Stress (Agent 4) &gt;&gt; Chemical Aging (Agent 3) &gt;&gt; DLI (Agent 1).<br>
+            • <strong>Function:</strong> Arbitrates conflicts in real time (e.g. purging airlocks before resuming aeration) and outputs human-readable explainable rationale logs to the Digital Twin UI.
+        </p>
+
+        <h2>4. Implementation Architecture in Digital Twin</h2>
+        <ul>
+            <li><strong>Backend Engine:</strong> TypeScript modular agents in <span class="code-pill">backend/src/services/hydro-agents/</span> emitting real-time WebSocket frames (<span class="code-pill">hydro:multiagent</span>).</li>
+            <li><strong>Vision Processing:</strong> Python OpenCV background task extracting 10-slot leaf elevation angles and sending telemetry to Agent 4.</li>
+            <li><strong>Frontend Cockpit:</strong> Interactive multi-agent status cards, real-time vote distribution dials, and an Explainable AI thought-trace drawer in the Hydroponics Dashboard.</li>
+        </ul>
+    </div>
+</body>
+</html>

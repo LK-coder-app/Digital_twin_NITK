@@ -1,5 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import axios from 'axios';
+import { io } from 'socket.io-client';
+import { BioCircaCockpit } from '../components/hydro/BioCircaCockpit';
 import {
   Activity, Gauge, Droplets, Thermometer, Wind, Zap, Sun,
   ShieldCheck, RefreshCw, Layers, Radio, BatteryCharging
@@ -98,13 +100,26 @@ export default function Dashboard() {
       setDetailData(data);
       setLastUpdated(new Date());
 
-      // If hydroponics, fetch telemetry DB
+      // If hydroponics, fetch telemetry DB and live WiZ plug pump status
       const isHydro = data.name?.toLowerCase().includes('hydroponic') || activeId === '12';
       if (isHydro) {
         axios.get(`${BACKEND_URL}/api/testbeds/hydroponics/latest`)
           .then(res => {
-            if (res.data?.success && res.data?.data) {
-              setHydroData(res.data.data);
+            const d = res.data?.data || res.data;
+            if (d && !d.error) {
+              setHydroData((prev: any) => ({ ...prev, ...d }));
+            }
+          })
+          .catch(() => {});
+
+        axios.get(`${BACKEND_URL}/api/actuations/12/status`)
+          .then(res => {
+            if (res.data?.states?.hydroponics_pump !== undefined) {
+              setHydroData((prev: any) => ({
+                ...prev,
+                pumpStatus: res.data.states.hydroponics_pump ? 'ACTIVE' : 'OFF',
+                motorVibration: res.data.motorVibration
+              }));
             }
           })
           .catch(() => {});
@@ -158,6 +173,43 @@ export default function Dashboard() {
     const interval = setInterval(() => fetchDashboardData(), 2500);
     return () => clearInterval(interval);
   }, [activeId]);
+
+  // Live Socket.IO synchronization for WiZ smart plug & ARIES pipe vibration
+  useEffect(() => {
+    const socket = io(BACKEND_URL);
+
+    socket.on('actuation:update', (data: any) => {
+      if (data?.actuatorKey === 'hydroponics_pump') {
+        setHydroData((prev: any) => ({
+          ...prev,
+          pumpStatus: data.state ? 'ACTIVE' : 'OFF'
+        }));
+      }
+    });
+
+    socket.on('hydro:vibration', (data: any) => {
+      if (data) {
+        setHydroData((prev: any) => ({
+          ...prev,
+          motorVibration: data
+        }));
+      }
+    });
+
+    socket.on('actuation:status', (data: any) => {
+      if (data?.states?.hydroponics_pump !== undefined) {
+        setHydroData((prev: any) => ({
+          ...prev,
+          pumpStatus: data.states.hydroponics_pump ? 'ACTIVE' : 'OFF',
+          motorVibration: data.motorVibration || prev?.motorVibration
+        }));
+      }
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
 
   const topoName = (detailData?.name || '').toLowerCase();
   const numId = Number(activeId);
@@ -514,30 +566,50 @@ export default function Dashboard() {
                   </div>
                 </div>
 
-                <div style={statCardStyle('#a855f7')}>
+                <div style={statCardStyle(
+                  hydroData?.motorVibration?.isMotorRunning ? '#10b981' : '#64748b'
+                )}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: 11, fontWeight: 700, color: dark ? '#9ca3af' : '#64748b' }}>CIRCULATION PUMP</span>
-                    <Zap size={16} color="#a855f7" />
+                    <Zap size={16} color={
+                      hydroData?.motorVibration?.isMotorRunning ? '#10b981' : '#9ca3af'
+                    } />
                   </div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: '#a855f7' }}>
-                    {hydroData?.pumpStatus === 'OFF' ? 'STOPPED' : 'ACTIVE'}
+                  <div style={{ fontSize: 24, fontWeight: 800, color:
+                    hydroData?.motorVibration?.isMotorRunning ? '#10b981' : '#9ca3af'
+                  }}>
+                    {hydroData?.motorVibration?.isMotorRunning ? 'PUMP ON' : 'STOPPED'}
                   </div>
-                  <div style={{ fontSize: 11, color: '#10b981', fontWeight: 600 }}>
-                    Ebb & Flow timer active
+                  <div style={{
+                    fontSize: 11,
+                    color: hydroData?.motorVibration?.isMotorRunning ? '#10b981' : '#9ca3af',
+                    fontWeight: 600
+                  }}>
+                    {hydroData?.motorVibration?.isMotorRunning
+                      ? `🟢 Pump ON • ${hydroData?.motorVibration?.vibrationMmS ?? 1.5} m/s² Vibration (≥ 1.50)`
+                      : `⚪ Stopped / Not On • ${hydroData?.motorVibration?.vibrationMmS ?? 0.0} m/s² (< 1.50)`
+                    }
                   </div>
                 </div>
               </div>
 
-              {/* Hydroponic Environmental Overview */}
+              {/* Hydroponic Environmental Overview & Vertical Light Canopy */}
               <div style={cardStyle}>
-                <span style={{ fontSize: 14, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c', marginBottom: 14, display: 'block' }}>
-                  Microclimate & Atmosphere
-                </span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: dark ? '#f0f0f2' : '#17181c' }}>
+                    Microclimate & Vertical Light Canopy
+                  </span>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: '#10b981', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+                    3 Light Layers Online
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 16 }}>
                   {[
-                    { label: 'Ambient Air Temp', val: `${hydroData?.ambientTemp ?? '24.2'} °C`, color: '#f59e0b' },
-                    { label: 'Relative Humidity', val: `${hydroData?.humidity ?? '62.0'} %`, color: '#06b6d4' },
-                    { label: 'Light Irradiance', val: `${hydroData?.lux ?? '18400'} Lux`, color: '#eab308' },
+                    { label: 'Ambient Air Temp', val: `${hydroData?.temperature ?? hydroData?.ambientTemp ?? '25.1'} °C`, color: '#f59e0b' },
+                    { label: 'Relative Humidity', val: `${hydroData?.humidity ?? '56.6'} %`, color: '#06b6d4' },
+                    { label: 'Turbidity', val: `${hydroData?.turbidity ?? '13.4'} NTU`, color: '#38bdf8' },
                     { label: 'Dissolved Oxygen', val: `${hydroData?.do ?? '7.8'} mg/L`, color: '#10b981' },
                   ].map(item => (
                     <div key={item.label} style={{ padding: 12, borderRadius: 10, background: dark ? '#22232a' : '#f8fafc' }}>
@@ -546,7 +618,76 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
+
+                {/* 3 Dedicated Light Layers */}
+                <div style={{ borderTop: dark ? '1px solid rgba(255,255,255,0.06)' : '1px solid #e2e8f0', paddingTop: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                    <Layers size={16} color="#eab308" />
+                    <span style={{ fontSize: 12, fontWeight: 700, color: dark ? '#cbd5e1' : '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Vertical Light Intensity Layers (Canopy • Middle • Lower)
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+                    <div style={{
+                      padding: '14px 16px', borderRadius: 12,
+                      background: dark ? '#181920' : '#ffffff',
+                      border: '1.5px solid rgba(234, 179, 8, 0.3)',
+                      boxShadow: dark ? '0 4px 12px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.04)'
+                    }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#eab308', textTransform: 'uppercase' }}>Light Layer 1 (Top / Canopy)</span>
+                        <Sun size={16} color="#eab308" />
+                      </div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: '#eab308', marginTop: 6 }}>
+                        {hydroData?.light_layer_1 !== undefined && hydroData?.light_layer_1 !== null ? hydroData.light_layer_1 : '116.6'} <span style={{ fontSize: 13, fontWeight: 600 }}>Lux</span>
+                      </div>
+                      <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b', marginTop: 4 }}>
+                        Upper canopy direct photosynthetic photon exposure
+                      </div>
+                    </div>
+
+                    <div style={{
+                      padding: '14px 16px', borderRadius: 12,
+                      background: dark ? '#181920' : '#ffffff',
+                      border: '1.5px solid rgba(249, 115, 22, 0.3)',
+                      boxShadow: dark ? '0 4px 12px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.04)'
+                    }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#f97316', textTransform: 'uppercase' }}>Light Layer 2 (Middle Tier)</span>
+                        <Sun size={16} color="#f97316" />
+                      </div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: '#f97316', marginTop: 6 }}>
+                        {hydroData?.light_layer_3 !== undefined && hydroData?.light_layer_3 !== null ? hydroData.light_layer_3 : '88.5'} <span style={{ fontSize: 13, fontWeight: 600 }}>Lux</span>
+                      </div>
+                      <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b', marginTop: 4 }}>
+                        Mid-tier vegetative foliage & stem illumination
+                      </div>
+                    </div>
+
+                    <div style={{
+                      padding: '14px 16px', borderRadius: 12,
+                      background: dark ? '#181920' : '#ffffff',
+                      border: '1.5px solid rgba(236, 72, 153, 0.3)',
+                      boxShadow: dark ? '0 4px 12px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.04)'
+                    }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#ec4899', textTransform: 'uppercase' }}>Light Layer 3 (Bottom Tier)</span>
+                        <Sun size={16} color="#ec4899" />
+                      </div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: '#ec4899', marginTop: 6 }}>
+                        {hydroData?.light_layer_2 !== undefined && hydroData?.light_layer_2 !== null ? hydroData.light_layer_2 : '57.0'} <span style={{ fontSize: 13, fontWeight: 600 }}>Lux</span>
+                      </div>
+                      <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#64748b', marginTop: 4 }}>
+                        Lower nutrient reservoir & root tray diffuse light
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              {/* BioCirca-Hydro 6-Agent Cognitive Cockpit (Additive) */}
+              <BioCircaCockpit dark={dark} />
             </>
           )}
 

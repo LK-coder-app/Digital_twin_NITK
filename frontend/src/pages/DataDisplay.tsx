@@ -916,12 +916,16 @@ export default function DataDisplay() {
                   <div style={{ fontSize: 18, fontWeight: 800, color: '#818cf8' }}>{hydroDbLatest.humidity ?? 68.5}%</div>
                 </div>
                 <div style={{ background: dark ? '#1c1d22' : '#ffffff', padding: 12, borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
-                  <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>Light Layer 1</div>
-                  <div style={{ fontSize: 18, fontWeight: 800, color: '#f97316' }}>{hydroDbLatest.light_layer_1 ?? 362} Lux</div>
+                  <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>Light Layer 1 (Top)</div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: '#eab308' }}>{hydroDbLatest.light_layer_1 ?? 116.6} Lux</div>
                 </div>
                 <div style={{ background: dark ? '#1c1d22' : '#ffffff', padding: 12, borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
-                  <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>Light Layer 2</div>
-                  <div style={{ fontSize: 18, fontWeight: 800, color: '#f97316' }}>{hydroDbLatest.light_layer_2 ?? 286} Lux</div>
+                  <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>Light Layer 2 (Middle)</div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: '#f97316' }}>{hydroDbLatest.light_layer_3 ?? 88.5} Lux</div>
+                </div>
+                <div style={{ background: dark ? '#1c1d22' : '#ffffff', padding: 12, borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>Light Layer 3 (Bottom)</div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: '#ec4899' }}>{hydroDbLatest.light_layer_2 ?? 57.0} Lux</div>
                 </div>
               </div>
             </div>

@@ -1,0 +1,26 @@
+{
+  "species": "Ocimum basilicum (Italian Basil)",
+  "separate_accuracy_summary": {
+    "1_plant_detection": {
+      "precision": 0.9972,
+      "recall": 0.9545,
+      "mAP50": 0.9598
+    },
+    "2_leaf_detection_and_segmentation": {
+      "box_precision": 0.9516,
+      "box_recall": 0.7931,
+      "box_mAP50": 0.8529,
+      "mask_precision": 0.0,
+      "mask_recall": 0.0,
+      "mask_mAP50": 0.0
+    },
+    "3_disease_classification": {
+      "efficientnet_b0_val_acc": 1.0,
+      "mobilenet_v3_val_acc": 0.96,
+      "classes": [
+        "healthy",
+        "yellow_leaf"
+      ]
+    }
+  }
+}

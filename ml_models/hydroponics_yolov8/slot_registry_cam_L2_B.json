@@ -1,0 +1,700 @@
+{
+  "camera_id": "cam_L2_B",
+  "last_calibrated": "2026-11-26 17:22:36",
+  "total_slots": 33,
+  "slots": {
+    "SLOT_01": {
+      "slot_id": "SLOT_01",
+      "slot_number": 1,
+      "center": [
+        150,
+        63
+      ],
+      "box": [
+        109,
+        43,
+        192,
+        83
+      ],
+      "major": 83.0,
+      "minor": 40.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_01",
+      "confidence": 0.85
+    },
+    "SLOT_02": {
+      "slot_id": "SLOT_02",
+      "slot_number": 2,
+      "center": [
+        339,
+        66
+      ],
+      "box": [
+        299,
+        44,
+        379,
+        89
+      ],
+      "major": 80.0,
+      "minor": 45.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_02",
+      "confidence": 0.85
+    },
+    "SLOT_03": {
+      "slot_id": "SLOT_03",
+      "slot_number": 3,
+      "center": [
+        496,
+        76
+      ],
+      "box": [
+        472,
+        58,
+        521,
+        95
+      ],
+      "major": 49.0,
+      "minor": 37.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_03",
+      "confidence": 0.85
+    },
+    "SLOT_04": {
+      "slot_id": "SLOT_04",
+      "slot_number": 4,
+      "center": [
+        632,
+        86
+      ],
+      "box": [
+        605,
+        69,
+        659,
+        104
+      ],
+      "major": 54.0,
+      "minor": 35.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_04",
+      "confidence": 0.85
+    },
+    "SLOT_05": {
+      "slot_id": "SLOT_05",
+      "slot_number": 5,
+      "center": [
+        741,
+        92
+      ],
+      "box": [
+        715,
+        73,
+        768,
+        111
+      ],
+      "major": 53.0,
+      "minor": 38.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_05",
+      "confidence": 0.85
+    },
+    "SLOT_06": {
+      "slot_id": "SLOT_06",
+      "slot_number": 6,
+      "center": [
+        835,
+        100
+      ],
+      "box": [
+        802,
+        82,
+        869,
+        119
+      ],
+      "major": 67.0,
+      "minor": 37.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_06",
+      "confidence": 0.85
+    },
+    "SLOT_07": {
+      "slot_id": "SLOT_07",
+      "slot_number": 7,
+      "center": [
+        27,
+        154
+      ],
+      "box": [
+        0,
+        133,
+        54,
+        176
+      ],
+      "major": 54.0,
+      "minor": 43.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_07",
+      "confidence": 0.85
+    },
+    "SLOT_08": {
+      "slot_id": "SLOT_08",
+      "slot_number": 8,
+      "center": [
+        279,
+        155
+      ],
+      "box": [
+        228,
+        133,
+        330,
+        178
+      ],
+      "major": 102.0,
+      "minor": 45.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_08",
+      "confidence": 0.85
+    },
+    "SLOT_09": {
+      "slot_id": "SLOT_09",
+      "slot_number": 9,
+      "center": [
+        472,
+        154
+      ],
+      "box": [
+        428,
+        131,
+        516,
+        178
+      ],
+      "major": 88.0,
+      "minor": 47.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_09",
+      "confidence": 0.85
+    },
+    "SLOT_10": {
+      "slot_id": "SLOT_10",
+      "slot_number": 10,
+      "center": [
+        623,
+        151
+      ],
+      "box": [
+        591,
+        131,
+        656,
+        172
+      ],
+      "major": 65.0,
+      "minor": 41.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_10",
+      "confidence": 0.85
+    },
+    "SLOT_11": {
+      "slot_id": "SLOT_11",
+      "slot_number": 11,
+      "center": [
+        748,
+        154
+      ],
+      "box": [
+        718,
+        131,
+        778,
+        178
+      ],
+      "major": 60.0,
+      "minor": 47.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_11",
+      "confidence": 0.85
+    },
+    "SLOT_12": {
+      "slot_id": "SLOT_12",
+      "slot_number": 12,
+      "center": [
+        855,
+        151
+      ],
+      "box": [
+        821,
+        132,
+        890,
+        170
+      ],
+      "major": 69.0,
+      "minor": 38.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_12",
+      "confidence": 0.85
+    },
+    "SLOT_13": {
+      "slot_id": "SLOT_13",
+      "slot_number": 13,
+      "center": [
+        943,
+        150
+      ],
+      "box": [
+        918,
+        132,
+        968,
+        168
+      ],
+      "major": 50.0,
+      "minor": 36.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_13",
+      "confidence": 0.85
+    },
+    "SLOT_14": {
+      "slot_id": "SLOT_14",
+      "slot_number": 14,
+      "center": [
+        1104,
+        223
+      ],
+      "box": [
+        1082,
+        206,
+        1126,
+        241
+      ],
+      "major": 44.0,
+      "minor": 35.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_14",
+      "confidence": 0.85
+    },
+    "SLOT_15": {
+      "slot_id": "SLOT_15",
+      "slot_number": 15,
+      "center": [
+        117,
+        302
+      ],
+      "box": [
+        41,
+        266,
+        194,
+        339
+      ],
+      "major": 153.0,
+      "minor": 73.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_15",
+      "confidence": 0.85
+    },
+    "SLOT_16": {
+      "slot_id": "SLOT_16",
+      "slot_number": 16,
+      "center": [
+        423,
+        279
+      ],
+      "box": [
+        362,
+        249,
+        485,
+        310
+      ],
+      "major": 123.0,
+      "minor": 61.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_16",
+      "confidence": 0.85
+    },
+    "SLOT_17": {
+      "slot_id": "SLOT_17",
+      "slot_number": 17,
+      "center": [
+        618,
+        260
+      ],
+      "box": [
+        565,
+        234,
+        672,
+        286
+      ],
+      "major": 107.0,
+      "minor": 52.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_17",
+      "confidence": 0.85
+    },
+    "SLOT_18": {
+      "slot_id": "SLOT_18",
+      "slot_number": 18,
+      "center": [
+        783,
+        247
+      ],
+      "box": [
+        741,
+        224,
+        826,
+        271
+      ],
+      "major": 85.0,
+      "minor": 47.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_18",
+      "confidence": 0.85
+    },
+    "SLOT_19": {
+      "slot_id": "SLOT_19",
+      "slot_number": 19,
+      "center": [
+        918,
+        237
+      ],
+      "box": [
+        885,
+        219,
+        952,
+        256
+      ],
+      "major": 67.0,
+      "minor": 37.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_19",
+      "confidence": 0.85
+    },
+    "SLOT_20": {
+      "slot_id": "SLOT_20",
+      "slot_number": 20,
+      "center": [
+        1025,
+        229
+      ],
+      "box": [
+        995,
+        210,
+        1055,
+        249
+      ],
+      "major": 60.0,
+      "minor": 39.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_20",
+      "confidence": 0.85
+    },
+    "SLOT_21": {
+      "slot_id": "SLOT_21",
+      "slot_number": 21,
+      "center": [
+        1237,
+        343
+      ],
+      "box": [
+        1200,
+        323,
+        1274,
+        364
+      ],
+      "major": 74.0,
+      "minor": 41.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_21",
+      "confidence": 0.85
+    },
+    "SLOT_22": {
+      "slot_id": "SLOT_22",
+      "slot_number": 22,
+      "center": [
+        623,
+        392
+      ],
+      "box": [
+        602,
+        382,
+        645,
+        403
+      ],
+      "major": 43.0,
+      "minor": 21.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_22",
+      "confidence": 0.85
+    },
+    "SLOT_23": {
+      "slot_id": "SLOT_23",
+      "slot_number": 23,
+      "center": [
+        703,
+        376
+      ],
+      "box": [
+        686,
+        367,
+        720,
+        385
+      ],
+      "major": 34.0,
+      "minor": 18.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_23",
+      "confidence": 0.85
+    },
+    "SLOT_24": {
+      "slot_id": "SLOT_24",
+      "slot_number": 24,
+      "center": [
+        1037,
+        398
+      ],
+      "box": [
+        984,
+        373,
+        1090,
+        423
+      ],
+      "major": 106.0,
+      "minor": 50.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_24",
+      "confidence": 0.85
+    },
+    "SLOT_25": {
+      "slot_id": "SLOT_25",
+      "slot_number": 25,
+      "center": [
+        1146,
+        373
+      ],
+      "box": [
+        1090,
+        339,
+        1202,
+        407
+      ],
+      "major": 112.0,
+      "minor": 68.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_25",
+      "confidence": 0.85
+    },
+    "SLOT_26": {
+      "slot_id": "SLOT_26",
+      "slot_number": 26,
+      "center": [
+        281,
+        457
+      ],
+      "box": [
+        248,
+        437,
+        315,
+        477
+      ],
+      "major": 67.0,
+      "minor": 40.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_26",
+      "confidence": 0.85
+    },
+    "SLOT_27": {
+      "slot_id": "SLOT_27",
+      "slot_number": 27,
+      "center": [
+        418,
+        429
+      ],
+      "box": [
+        391,
+        417,
+        445,
+        442
+      ],
+      "major": 54.0,
+      "minor": 25.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_27",
+      "confidence": 0.85
+    },
+    "SLOT_28": {
+      "slot_id": "SLOT_28",
+      "slot_number": 28,
+      "center": [
+        528,
+        409
+      ],
+      "box": [
+        505,
+        396,
+        552,
+        423
+      ],
+      "major": 47.0,
+      "minor": 27.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_28",
+      "confidence": 0.85
+    },
+    "SLOT_29": {
+      "slot_id": "SLOT_29",
+      "slot_number": 29,
+      "center": [
+        855,
+        441
+      ],
+      "box": [
+        802,
+        408,
+        908,
+        474
+      ],
+      "major": 106.0,
+      "minor": 66.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_29",
+      "confidence": 0.85
+    },
+    "SLOT_30": {
+      "slot_id": "SLOT_30",
+      "slot_number": 30,
+      "center": [
+        142,
+        486
+      ],
+      "box": [
+        102,
+        469,
+        182,
+        503
+      ],
+      "major": 80.0,
+      "minor": 34.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_30",
+      "confidence": 0.85
+    },
+    "SLOT_31": {
+      "slot_id": "SLOT_31",
+      "slot_number": 31,
+      "center": [
+        627,
+        514
+      ],
+      "box": [
+        551,
+        465,
+        704,
+        564
+      ],
+      "major": 153.0,
+      "minor": 99.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_31",
+      "confidence": 0.85
+    },
+    "SLOT_32": {
+      "slot_id": "SLOT_32",
+      "slot_number": 32,
+      "center": [
+        276,
+        607
+      ],
+      "box": [
+        191,
+        557,
+        362,
+        657
+      ],
+      "major": 171.0,
+      "minor": 100.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_32",
+      "confidence": 0.85
+    },
+    "SLOT_33": {
+      "slot_id": "SLOT_33",
+      "slot_number": 33,
+      "center": [
+        1171,
+        668
+      ],
+      "box": [
+        1102,
+        631,
+        1240,
+        705
+      ],
+      "major": 138.0,
+      "minor": 74.0,
+      "angle": 0.0,
+      "status": "empty",
+      "active_plant_id": null,
+      "default_plant_id": "P_cam_L2_B_33",
+      "confidence": 0.85
+    }
+  }
+}

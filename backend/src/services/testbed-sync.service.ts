@@ -116,8 +116,9 @@ class TestbedSyncService {
       }
 
       if (record.light_layer_1 !== undefined) {
-        hydroTwinEngine.updateTwin('T1', {
+        hydroTwinEngine.updateTwin('CENTRAL', {
           light_intensity: record.light_layer_1,
+          light_layer_1: record.light_layer_1,
           ph: record.ph,
           tds: record.tds,
           turbidity: record.turbidity,
@@ -126,8 +127,9 @@ class TestbedSyncService {
       }
 
       if (record.light_layer_2 !== undefined) {
-        hydroTwinEngine.updateTwin('T2', {
+        hydroTwinEngine.updateTwin('T1', {
           light_intensity: record.light_layer_2,
+          light_layer_2: record.light_layer_2,
           ph: record.ph,
           tds: record.tds,
           turbidity: record.turbidity,
@@ -136,8 +138,9 @@ class TestbedSyncService {
       }
 
       if (record.light_layer_3 !== undefined) {
-        hydroTwinEngine.updateTwin('T3', {
+        hydroTwinEngine.updateTwin('T2', {
           light_intensity: record.light_layer_3,
+          light_layer_3: record.light_layer_3,
           ph: record.ph,
           tds: record.tds,
           turbidity: record.turbidity,

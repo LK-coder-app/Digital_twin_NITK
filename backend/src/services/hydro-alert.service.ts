@@ -67,7 +67,7 @@ class HydroAlertEngine {
   public evaluateSensor(sensorType: string, value: number): 'Critical' | 'Warning' | 'Healthy' | 'Offline' {
     if (value === -999) return 'Offline';
     
-    const rule = alertRules.find(r => r.sensor === sensorType);
+    const rule = alertRules.find(r => r.sensor === sensorType || (sensorType.startsWith('light_layer') && r.sensor === 'light_intensity'));
     if (!rule) return 'Healthy';
     
     return rule.condition(value);

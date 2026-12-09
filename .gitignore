@@ -150,3 +150,6 @@ venv/
 *.pt
 
 
+
+.deploy.env
+ml_models/italian_basil_cv/external_basil_dataset/

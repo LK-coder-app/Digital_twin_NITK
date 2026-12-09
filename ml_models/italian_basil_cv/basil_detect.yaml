@@ -1,0 +1,6 @@
+path: E:/Digital_Twin/Digital_twin_dev/ml_models/italian_basil_cv/dataset_basil_yolo
+train: images/train
+val: images/val
+names:
+  0: basil_plant
+  1: basil_leaf

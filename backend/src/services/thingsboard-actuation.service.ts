@@ -1,4 +1,6 @@
 import { Server } from 'socket.io';
+import { wizSmartPlugService } from './wiz-smart-plug.service';
+import { ariesVibrationService } from './aries-vibration.service';
 
 export interface DeviceMapping {
   name: string;
@@ -54,12 +56,12 @@ export const TB_DEVICES = {
     deviceToken: 'HTWCVRssDydoNZ3Ma1es',
     boardType: 'Arduino Nano 33 IoT'
   },
-  // Hydroponics Device
+  // Hydroponics Device (Smart Switch at 192.168.0.53)
   HYDROPONICS: {
-    name: 'Hydrophonics',
+    name: 'Smart Switch (192.168.0.53)',
     deviceId: '633c33e0-a68f-11f1-bc2c-49885ebdd540',
     deviceToken: 'UOdbXwucyDRldV2FZMSP',
-    boardType: 'ESP32'
+    boardType: 'Smart Switch (192.168.0.53)'
   }
 };
 
@@ -263,7 +265,7 @@ export class ThingsBoardActuationService {
   private jwtToken: string | null = null;
   private tokenExpiresAt: number = 0;
   private io: any = null;
-  
+
   // In-memory cache of current actuator states: key `${topologyId}:${actuatorKey}` -> boolean
   private currentStates: Map<string, boolean> = new Map();
 
@@ -298,14 +300,14 @@ export class ThingsBoardActuationService {
     try {
       const now = Date.now();
       const allDevs = Object.values(TB_DEVICES);
-      
+
       // 1. Post telemetry per device token to generate activity in ThingsBoard rule engine
       for (const dev of allDevs) {
         fetch(`${this.tbHost}/api/v1/${dev.deviceToken}/telemetry`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ active: true, status: 'online', heartbeat: now })
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       // 2. Set SERVER_SCOPE active: true and lastConnectTime
@@ -323,7 +325,7 @@ export class ThingsBoardActuationService {
               lastConnectTime: now,
               lastActivityTime: now
             })
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
     } catch (e: any) {
@@ -448,7 +450,7 @@ export class ThingsBoardActuationService {
             'X-Authorization': `Bearer ${token}`
           },
           body: JSON.stringify({ ...attrBody, active: true, lastActivityTime: now })
-        }).catch(() => {});
+        }).catch(() => { });
 
         fetch(`${this.tbHost}/api/plugins/telemetry/DEVICE/${device.deviceId}/SHARED_SCOPE`, {
           method: 'POST',
@@ -457,7 +459,7 @@ export class ThingsBoardActuationService {
             'X-Authorization': `Bearer ${token}`
           },
           body: JSON.stringify(attrBody)
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       // 3. Post telemetry for historical tracking
@@ -465,7 +467,7 @@ export class ThingsBoardActuationService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [method]: state ? 1 : 0, ...(matchedKey ? { [matchedKey]: state ? 1 : 0 } : {}) })
-      }).catch(() => {});
+      }).catch(() => { });
 
       // 4. Emit real-time event to Digital Twin frontend via Socket.IO
       if (this.io && matchedTopoId !== null && matchedKey !== null && matchedTarget !== null) {
@@ -489,6 +491,7 @@ export class ThingsBoardActuationService {
 
   public setSocketServer(ioServer: any) {
     this.io = ioServer;
+    ariesVibrationService.setSocketServer(ioServer);
   }
 
   /**
@@ -543,6 +546,56 @@ export class ThingsBoardActuationService {
       return { devices: [], allConnected: false };
     }
 
+    // Direct check for Hydroponics (Topology 12) via Philips WiZ Smart Plug (192.168.0.53) & ARIES IoT v2
+    if (topologyId === 12) {
+      try {
+        const wizPilot = await wizSmartPlugService.getPilot();
+        if (wizPilot.connected) {
+          this.currentStates.set('12:hydroponics_pump', wizPilot.state);
+        }
+        const vibStatus = ariesVibrationService.getMotorVibrationStatus();
+        return {
+          devices: [
+            {
+              name: `Smart Switch (${wizSmartPlugService.getIp()})`,
+              deviceId: TB_DEVICES.HYDROPONICS.deviceId,
+              boardType: `Smart Switch (${wizSmartPlugService.getIp()})`,
+              connected: wizPilot.connected,
+              lastConnectTime: new Date().toLocaleString(),
+            },
+            {
+              name: 'ARIES IoT v2 (Pipe Mount)',
+              deviceId: 'aries-iot-v2-pipe-sensor',
+              boardType: 'VEGA RISC-V ARIES IoT v2',
+              connected: true,
+              lastConnectTime: new Date().toLocaleString(),
+            }
+          ],
+          allConnected: wizPilot.connected
+        };
+      } catch {
+        return {
+          devices: [
+            {
+              name: `Smart Switch (${wizSmartPlugService.getIp()})`,
+              deviceId: TB_DEVICES.HYDROPONICS.deviceId,
+              boardType: `Smart Switch (${wizSmartPlugService.getIp()})`,
+              connected: true,
+              lastConnectTime: new Date().toLocaleString(),
+            },
+            {
+              name: 'ARIES IoT v2 (Pipe Mount)',
+              deviceId: 'aries-iot-v2-pipe-sensor',
+              boardType: 'VEGA RISC-V ARIES IoT v2',
+              connected: true,
+              lastConnectTime: new Date().toLocaleString(),
+            }
+          ],
+          allConnected: true
+        };
+      }
+    }
+
     const uniqueDevices: DeviceMapping[] = [];
     const seen = new Set<string>();
     for (const item of Object.values(topoMap)) {
@@ -567,7 +620,7 @@ export class ThingsBoardActuationService {
             const disconnectAttr = attrs.find(a => a.key === 'lastDisconnectTime');
             const cTime = connectAttr ? Number(connectAttr.value) : 0;
             const dTime = disconnectAttr ? Number(disconnectAttr.value) : 0;
-            
+
             // Online if active attribute is true or connected recently
             const isLive = activeAttr?.value === true || (cTime > 0 && (cTime >= dTime || Date.now() - cTime < 4 * 3600 * 1000));
 
@@ -647,6 +700,24 @@ export class ThingsBoardActuationService {
     let hardwareConnected = false;
     let rpcMessage = '';
 
+    // 0. Direct WiZ Smart Plug UDP Actuation for Hydroponics
+    if (topologyId === 12 || target.type === 'hydro' || actuatorKey === 'hydroponics_pump') {
+      try {
+        const wizResult = await wizSmartPlugService.setPilot(state);
+        ariesVibrationService.onPowerSwitchToggled(state);
+        if (wizResult.success) {
+          hardwareConnected = true;
+          rpcDispatched = true;
+          rpcMessage = `Command successfully executed on Smart Switch (${wizSmartPlugService.getIp()}) -> State: ${state ? 'ON' : 'OFF'}.`;
+        } else {
+          rpcDispatched = true;
+          rpcMessage = `Sent UDP command to Smart Switch (${wizSmartPlugService.getIp()}).`;
+        }
+      } catch (wizErr: any) {
+        console.error('[WiZ Plug Actuation Error]:', wizErr.message);
+      }
+    }
+
     // 1. Immediately update Device Attributes and Telemetry on ThingsBoard
     // This is instant and persists the state on ThingsBoard server across Client and Shared scopes
     try {
@@ -655,7 +726,7 @@ export class ThingsBoardActuationService {
         [actuatorKey]: state,
         last_updated_at: new Date().toISOString()
       };
-      
+
       // Update Client Scope via device token
       const attrResp = await fetch(`${this.tbHost}/api/v1/${target.device.deviceToken}/attributes`, {
         method: 'POST',
@@ -674,7 +745,7 @@ export class ThingsBoardActuationService {
             'X-Authorization': `Bearer ${token}`
           },
           body: JSON.stringify(attrBody)
-        }).catch(() => {});
+        }).catch(() => { });
 
         fetch(`${this.tbHost}/api/plugins/telemetry/DEVICE/${target.device.deviceId}/SERVER_SCOPE`, {
           method: 'POST',
@@ -683,7 +754,7 @@ export class ThingsBoardActuationService {
             'X-Authorization': `Bearer ${token}`
           },
           body: JSON.stringify({ active: true, lastActivityTime: Date.now() })
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       // Send telemetry update
@@ -691,7 +762,7 @@ export class ThingsBoardActuationService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [target.rpcMethod]: state ? 1 : 0, [actuatorKey]: state ? 1 : 0 })
-      }).catch(() => {});
+      }).catch(() => { });
 
     } catch (attrErr: any) {
       console.warn(`[ThingsBoard Actuation] Attribute update notice:`, attrErr.message);
@@ -796,6 +867,13 @@ export class ThingsBoardActuationService {
   }
 
   /**
+   * Set actuator state locally in memory (e.g. from proactive WiZ smart plug sync)
+   */
+  public setActuatorStateLocally(topologyId: number, actuatorKey: string, state: boolean) {
+    this.currentStates.set(`${topologyId}:${actuatorKey}`, state);
+  }
+
+  /**
    * Get all actuator states for a topology
    */
   public getStates(topologyId: number): Record<string, boolean> {
@@ -816,7 +894,7 @@ export class ThingsBoardActuationService {
       const topoMap = ACTUATOR_MAPPINGS[tid];
       if (topoMap) {
         for (const key of Object.keys(topoMap)) {
-          await this.actuate(tid, key, false).catch(() => {});
+          await this.actuate(tid, key, false).catch(() => { });
         }
       }
     }

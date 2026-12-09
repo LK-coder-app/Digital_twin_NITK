@@ -1,0 +1,802 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\sloppy
+\emergencystretch=3em
+
+\title{\textbf{BioCirca-Hydro \& MAS-1: Multi-Agent Cognitive Digital Twin for Precision Closed-Loop Hydroponics}\\[6pt]
+\large Comprehensive Technical, Architectural, Experimental, and Operational Specification}
+\author{NITK Smart IoT Testbed --- Centre for System Research \& Learning (CSRL)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+% =========================================================================
+\section{Project Overview and Introduction}
+% =========================================================================
+\subsection{Project Title and Background}
+\textbf{Title:} \textit{BioCirca-Hydro \& MAS-1: Multi-Agent Cognitive Digital Twin for Precision Closed-Loop Hydroponics}.\\
+The system is a full-stack cyber-physical Digital Twin deployed at the NITK Smart IoT Testbed (\texttt{192.168.0.21}, Backend API \texttt{:3002}, Frontend \texttt{:5174}). It unifies heterogeneous IoT hardware, computer vision phenotyping, PostgreSQL time-series persistence, and 17 specialized software agents across four cognitive layers.
+
+\subsection{Introduction and Motivation}
+Conventional indoor hydroponic systems rely on static threshold-based bang-bang controllers that evaluate pH, EC/TDS, temperature, and lighting in isolation. Such controllers cannot anticipate dissolved oxygen (DO) depletion during thermal spikes, detect pump dry-runs, or adapt experiments without hardcoded rules. This project introduces a multi-agent cognitive Digital Twin that models physical, chemical, chronobiological, and mechanical dynamics across disparate timescales.
+
+\subsection{Problem Statement}
+Existing hydroponic testbeds suffer from four critical limitations: (1) inability to monitor DO without expensive, drift-prone optical/electrochemical probes; (2) fixed-calendar reservoir dumping that wastes viable nutrients; (3) hardcoded simulation scenarios that cannot evolve from live anomalies; and (4) lack of physical verification that an actuated pump is actually rotating.
+
+\subsection{Project Objectives}
+\begin{enumerate}
+  \item Construct a real-time Digital Twin synchronizing Arduino Nano 33 IoT, VEGA ARIES IoT v2, WiZ Smart Switch, and overhead cameras (3 layers $\times$ 5 pipes $\times$ 8 slots = 120 plant slots) into PostgreSQL and Socket.IO.
+  \item Deploy \textbf{BioCirca-Hydro} (6 cognitive agents) for sensorless Henry's Law DO estimation, chemical buffer aging prediction, DLI synthesis, circadian turgor tracking, and vibration-based cavitation safety interlocks.
+  \item Deploy \textbf{MAS-1} (5 research agents) to replace hardcoded scenarios with a database-driven, versioned scenario library capable of autonomous hypothesis generation, simulation, A/B layer planning, and post-experiment validation.
+  \item Integrate \textbf{Hydro-AI Copilot} (4 local Ollama agents) and \textbf{CV Diagnostic Agents} (2 YOLOv8/OpenCV agents) for offline-first explainable decision support.
+\end{enumerate}
+
+\subsection{Scope of the Project}
+The scope covers a closed-loop benchtop hydroponic rig configured as a \textbf{3-layer setup with 5 pipes per layer and 8 plant slots per pipe (120 plants total)}, alongside the Central Reservoir (\texttt{CENTRAL}) and Circulation Pump (\texttt{PUMP}), supporting five crop profiles (Lettuce, Spinach, Tomato, Coriander, Basil) across live telemetry, historical analytics, actuation control, and autonomous scenario research.
+
+\subsection{Expected Outcomes and Deliverables}
+Deliverables include: (1) production Node.js/TypeScript backend (\texttt{:3002}) and React/Vite frontend (\texttt{:5174}); (2) Arduino Nano 33 IoT and ARIES IoT v2 firmware; (3) PostgreSQL schemas for telemetry and MAS-1 scenarios; (4) real-time BioCirca Cockpit and MAS-1 Scenario Lab UIs; and (5) this technical specification.
+
+% =========================================================================
+\section{Existing System and Literature Review}
+% =========================================================================
+\subsection{Overview of Existing Systems and Technologies}
+Commercial and academic IoT hydroponic controllers typically use single-board microcontrollers (ESP32/Arduino) connected to ThingsBoard, Blynk, or Home Assistant, triggering relays when pH or EC crosses static bounds.
+
+\subsection{Review of Related Research and Publications}
+Recent literature explores IoT telemetry dashboards, standalone YOLOv8 leaf-disease detectors, and basic MQTT Digital Twins. However, most studies treat plant physiology, solution chemistry, and pump mechanics as separate domains.
+
+\subsection{Existing Methodologies and Approaches}
+Existing methodologies include PID nutrient dosing, calendar-based reservoir flushing (every 7--14 days), and offline crop growth simulators with fixed preset scenarios.
+
+\subsection{Limitations of Existing Systems}
+\begin{itemize}
+  \item \textbf{Sensor Cost \& Drift:} Physical DO probes require frequent calibration and membrane replacement.
+  \item \textbf{Open-Loop Actuation:} Smart plugs report electrical ON/OFF state, not mechanical impeller rotation or airlock cavitation.
+  \item \textbf{Static Simulation:} Preset scenarios cannot adapt to live sensor anomalies or learn from past experiments.
+\end{itemize}
+
+\subsection{Comparative Analysis of Existing Solutions}
+Traditional rule-based systems achieve low latency but zero predictive foresight; cloud AI systems offer analytics but fail during LAN/WAN outages and lack physical safety interlocks.
+
+% =========================================================================
+\section{Research Gap Identification}
+% =========================================================================
+\subsection{Identification of Unresolved Problems}
+Unresolved challenges include sensorless root-zone hypoxia prediction, quantitative chemical aging estimation prior to pH collapse, and closed-loop scenario discovery.
+
+\subsection{Technical Limitations in Existing Approaches}
+Existing approaches lack multi-timescale arbitration between fast mechanical faults (milliseconds/seconds) and slow chemical/biological drift (hours/days).
+
+\subsection{Challenges in Current Implementations}
+Synchronizing heterogeneous protocols (HTTP/MQTT from Arduino, UDP broadcasts from ARIES, UDP JSON-RPC from WiZ, and MJPEG from cameras) on a single LAN without blocking event loops poses significant engineering challenges.
+
+\subsection{Identified Research Gaps}
+(G1) Absence of virtual DO + $Q_{10}$ thermal decoupling agents; (G2) absence of buffer-capacity ($\beta$) and autotoxicity-driven flush predictors; (G3) lack of autonomous A/B scenario research pipelines; and (G4) lack of acoustic-mechanical interlocks overriding biological demands.
+
+\subsection{Justification for the Proposed Approach}
+A hierarchical multi-agent architecture running locally on the lab server bridges these gaps with deterministic safety, mathematical transparency, and offline resilience.
+
+% =========================================================================
+\section{Novelty and Innovation}
+% =========================================================================
+\subsection{Novel Aspects of the Proposed System}
+\begin{enumerate}
+  \item \textbf{Sensorless Virtual Dissolved Oxygen \& $Q_{10}$ Thermal Decoupling (BioCirca Agent 2 --- Primary Novelty):} Eliminates expensive, high-maintenance DO probes by synthesizing \textit{Virtual DO} ($\text{DO}_{\text{sat}}(T_w)$ via Henry's Law polynomial) coupled with pump aeration efficiency ($\text{DO}_{\text{eff}}$), thermal gradient ($\Delta T = T_w - T_a$), and $Q_{10}$ root metabolic respiration flux ($2^{(T_w-20)/10}$) using only DS18B20 and DHT22 sensors.
+  \item \textbf{Chemical Buffer Capacity ($\beta$) \& Autotoxicity-Driven Predictive Reservoir Renewal (BioCirca Agent 3 --- Primary Novelty):} Replaces wasteful fixed-calendar flushing with real-time pH buffer capacity ($\beta = |\Delta\text{pH}/\Delta t|^{-1}$) and an exudate autotoxicity index ($\alpha_1\cdot\text{Turbidity} + \alpha_2\cdot|\Delta\text{TDS}|/\text{TDS}_{\text{init}}$) to compute a dynamic \textit{Predictive Days-to-Flush} countdown.
+\end{enumerate}
+
+\subsection{Unique Features and Functionalities}
+Self-evolving PostgreSQL scenario library (MAS-1), 10-slot circadian leaf-droop kinematics (Agent 4), and live UDP acoustic pump verification (Agent 5).
+
+\subsection{Innovative Architecture or Methodology}
+BioCirca-Hydro introduces strict priority arbitration ($\text{Agent 5} \gg \text{Agent 2} \gg \text{Agent 4} \gg \text{Agent 3} \gg \text{Agent 1}$) paired with weighted vote distribution and Explainable AI thought-traces.
+
+\subsection{New Algorithms, Techniques or Mechanisms}
+Normalized Euclidean A/B layer-parity selection ($D(a,b)$ in MAS-1 ExperimentPlannerAgent), prediction-error confidence scoring (AnalystAgent), and self-healing SQL \texttt{JOIN} repair (HydroSqlAgent).
+
+\subsection{Improvements over Existing Solutions}
+Eliminates dry-run pump burnouts, reduces nutrient water waste via predictive partial renewal, and removes reliance on hardcoded simulation presets.
+
+\subsection{Differentiating Factors}
+100\% offline-first local intelligence (Ollama + deterministic physics fallbacks) with real-time Socket.IO streaming.
+
+\subsection{Original Technical Contributions}
+Unified 17-agent architecture combining IoT telemetry, physics-informed cognitive agents, autonomous scenario research, and YOLOv8-sensor uncertainty fusion.
+
+\subsection{Potential for Intellectual Property Protection}
+Strong patentability in sensorless Henry's-Law/$Q_{10}$ hypoxia control, $\beta$-autotoxicity flush scheduling, and acoustic-interlock multi-objective arbitration.
+
+% =========================================================================
+\section{System Requirements and Specifications}
+% =========================================================================
+\subsection{Functional Requirements}
+\begin{itemize}
+  \item Ingest telemetry every 10\,s--10\,min from Arduino Nano 33 IoT and every 0.5--2\,s from ARIES IoT v2.
+  \item Stream \texttt{hydro:multiagent} and \texttt{hydro:vibration} frames to connected UI clients.
+  \item Support autonomous scenario creation, simulation, A/B planning, versioning, and retirement via MAS-1.
+\end{itemize}
+
+\subsection{Non-Functional Requirements}
+\begin{itemize}
+  \item \textbf{Availability:} Continuous 24/7 execution via \texttt{systemd --user} services.
+  \item \textbf{Resilience:} Deterministic fallback whenever local Ollama models are offline or slow.
+\end{itemize}
+
+\subsection{Hardware Requirements}
+Arduino Nano 33 IoT, 3$\times$ BH1750, DS18B20, DHT22, pH/TDS/Turbidity probes, VEGA ARIES IoT v2 (BMI088 + APDS-9960), Philips WiZ Smart Plug (\texttt{192.168.0.53}), Raspberry Pi / 5G camera, and Ubuntu Linux host (\texttt{192.168.0.21}).
+
+\subsection{Software Requirements}
+Node.js + TypeScript, Express v5, Prisma ORM v7.8, PostgreSQL, Socket.IO v4.8, React + Vite v8, Python 3.12 (YOLOv8, OpenCV), and Ollama.
+
+\subsection{Network and Communication Requirements}
+2.4\,GHz LAN Wi-Fi (\texttt{CSRL-tplink-AP24}); TCP ports \texttt{3002} (Backend), \texttt{5174} (Frontend), \texttt{8080} (ThingsBoard), \texttt{8081} (oneM2M), \texttt{5432} (PostgreSQL), \texttt{11434} (Ollama); UDP ports \texttt{5005} (ARIES) and \texttt{38899} (WiZ).
+
+\subsection{Security and Privacy Requirements}
+JWT authentication, bcrypt password hashing, Express rate limiting, read-only SQL sandbox (\texttt{SELECT} only), and gitignored credential files (\texttt{.env}, \texttt{.deploy.env}).
+
+\subsection{Performance and Scalability Requirements}
+Sub-50\,ms API response for BioCirca state, 5\,s multi-agent arbitration cadence, and indexed PostgreSQL queries on \texttt{sensor\_readings} and \texttt{scenario\_library}.
+
+% =========================================================================
+\section{System Architecture and Design}
+% =========================================================================
+\subsection{Overall System Architecture}
+The platform follows a four-tier layered architecture: Edge Sensing/Actuation $\rightarrow$ Ingestion \& Persistence $\rightarrow$ Multi-Agent Cognitive Engine $\rightarrow$ WebSocket/REST Cockpit UI.
+
+\subsection{Block Diagrams}
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, draw=black, fill=white, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.85cm, text width=3.1cm, line width=0.8pt},
+  widebox/.style={rectangle, draw=black, fill=white, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.8cm, text width=13.2cm, line width=1.0pt},
+  arr/.style={-{Stealth[length=2.2mm]}, draw=black, line width=0.8pt}
+]
+\node[box] (hw1) at (0,3.2) {\textbf{Arduino Nano 33 IoT}\\BH1750, DS18B20, DHT22\\pH, TDS, Turbidity};
+\node[box] (hw2) at (3.6,3.2) {\textbf{ARIES IoT v2 + WiZ}\\BMI088 (UDP 5005)\\Relay (192.168.0.53)};
+\node[box] (hw3) at (7.2,3.2) {\textbf{RPi / 5G Cameras}\\10-Slot MJPEG\\YOLOv8 Phenotyping};
+\node[box] (hw4) at (10.8,3.2) {\textbf{ThingsBoard / oneM2M}\\HTTP 8080 / 8081\\PostgreSQL Sync};
+
+\node[widebox] (twin) at (5.4,1.8) {\textbf{HydroDigitalTwinEngine + PostgreSQL (\texttt{Digital\_twin\_dev\_11} \& \texttt{Digital\_twin})}\\In-memory State (\texttt{T1--T4, CENTRAL, PUMP}) $\mid$ Socket.IO $\mid$ \texttt{SensorReading} $\mid$ \texttt{ScenarioLibrary}};
+
+\node[box] (ag1) at (0,0.3) {\textbf{Hydro-AI Copilot (4)}\\Coordinator, Live,\\SQL, Sim (Ollama)};
+\node[box] (ag2) at (3.6,0.3) {\textbf{MAS-1 Research (5)}\\Hypothesis, Builder, Sim,\\Planner, Analyst};
+\node[box] (ag3) at (7.2,0.3) {\textbf{BioCirca-Hydro (6)}\\DLI, DO/Q10, Chemistry,\\Turgor, Cavitation, Arb.};
+\node[box] (ag4) at (10.8,0.3) {\textbf{CV Agents (2)}\\BasilCVAgentService\\HydroCameraCVService};
+
+\draw[arr] (hw1) -- (hw1 |- twin.north);
+\draw[arr] (hw2) -- (hw2 |- twin.north);
+\draw[arr] (hw3) -- (hw3 |- twin.north);
+\draw[arr] (hw4) -- (hw4 |- twin.north);
+
+\draw[arr] (ag1 |- twin.south) -- (ag1);
+\draw[arr] (ag2 |- twin.south) -- (ag2);
+\draw[arr] (ag3 |- twin.south) -- (ag3);
+\draw[arr] (ag4 |- twin.south) -- (ag4);
+\end{tikzpicture}%
+}
+\caption{Overall four-layer Hydroponics Multi-Agent Digital Twin architecture (Monochrome).}
+\end{figure}
+
+\subsection{Component Architecture}
+Backend services are modularly partitioned into \texttt{hydro-ai/} (Copilot + MAS-1), \texttt{hydro-agents/} (BioCirca 1--6), \texttt{aries-vibration.service.ts}, \texttt{wiz-smart-plug.service.ts}, \texttt{basil-cv-agent.service.ts}, and \texttt{hydro-camera-cv.service.ts}.
+
+\subsection{Data Flow Diagrams}
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, draw=black, fill=white, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.85cm, text width=2.4cm, line width=0.8pt},
+  arr/.style={-{Stealth[length=2.2mm]}, draw=black, line width=0.8pt}
+]
+\node[box] (m1) at (0,0) {\textbf{1. Hypothesis}\\Live + 24h DB\\+ CROP\_RECIPES};
+\node[box] (m2) at (3.0,0) {\textbf{2. Builder}\\Safety Bounds\\\& Versioning};
+\node[box] (m3) at (6.0,0) {\textbf{3. Simulation}\\Hourly Twin\\Risk Score};
+\node[box] (m4) at (9.0,0) {\textbf{4. Exp Planner}\\T1--T4 Parity\\Test vs Control};
+\node[box] (m5) at (12.0,0) {\textbf{5. Analyst}\\Actual vs Pred\\Verdict \& Conf.};
+
+\draw[arr] (m1) -- (m2);
+\draw[arr] (m2) -- (m3);
+\draw[arr] (m3) -- (m4);
+\draw[arr] (m4) -- (m5);
+\draw[arr, dashed] (m5.north) to[out=150,in=30] node[above,font=\scriptsize]{Findings Feedback Loop} (m1.north);
+\end{tikzpicture}%
+}
+\caption{MAS-1 closed-loop data flow and feedback pipeline.}
+\end{figure}
+
+\subsection{Workflow Diagrams}
+BioCirca-Hydro runs a 5-second cyclic workflow: Telemetry Snapshot $\rightarrow$ Parallel Evaluation (Agents 1--5) $\rightarrow$ Priority Arbitration (Agent 6) $\rightarrow$ Socket.IO Broadcast (\texttt{hydro:multiagent}).
+
+\subsection{Communication Architecture}
+HTTP POST (\texttt{8080}/\texttt{8081}) for sensor telemetry, Unicast UDP (\texttt{5005}) for ARIES IMU packets, UDP JSON-RPC (\texttt{38899}) for WiZ relay actuation, REST (\texttt{3002}) and WebSocket (\texttt{Socket.IO}) for frontend synchronization.
+
+\subsection{Module-wise Design}
+Each agent exposes a pure \texttt{evaluate(...)} or \texttt{run(...)} interface decoupled from Express routes and UI components.
+
+\subsection{Hardware and Software Integration}
+\texttt{TestbedSyncService} bridges ThingsBoard/PostgreSQL into \texttt{HydroDigitalTwinEngine}; \texttt{AriesVibrationService} bridges UDP \texttt{5005} into BioCirca Agent 5 and Dashboard pump state.
+
+\subsection{Database Architecture}
+PostgreSQL hosts two databases: \texttt{Digital\_twin\_dev\_11} (topologies, nodes, sensors, readings, alerts, and the 4 MAS-1 tables: \texttt{scenario\_library}, \texttt{scenario\_simulation\_runs}, \texttt{scenario\_experiments}, \texttt{scenario\_findings}) and \texttt{Digital\_twin} (live \texttt{Testbeds} table).
+
+\subsection{Network Topology}
+Star LAN topology centered on \texttt{CSRL-tplink-AP24} (\texttt{192.168.0.x}) connecting server \texttt{.21}, WiZ plug \texttt{.53}, ARIES \texttt{.54}, Arduino Nano 33 IoT, and RPi camera nodes.
+
+% =========================================================================
+\section{Hardware Documentation}
+% =========================================================================
+\subsection{Hardware Component Specifications}
+\begin{itemize}
+  \item \textbf{Arduino Nano 33 IoT:} SAMD21 Cortex-M0+ MCU + u-blox NINA-W102 Wi-Fi module (3.3\,V logic).
+  \item \textbf{VEGA ARIES IoT v2:} RISC-V SoC with onboard BMI088 6-axis IMU, APDS-9960 proximity/RGB, and WiFiNINA.
+  \item \textbf{WiZ Smart Plug (\texttt{192.168.0.53}):} Wi-Fi AC relay controlled via local UDP port \texttt{38899}.
+\end{itemize}
+
+\subsection{Sensor and Actuator Specifications}
+3$\times$ BH1750 digital lux sensors, DS18B20 waterproof temperature probe, DHT22 air temp/humidity sensor, analog pH, TDS, and Turbidity sensors; submersible circulation pump driven by WiZ relay.
+
+\subsection{Microcontroller and Processor Details}
+Arduino Nano 33 IoT operates with a 16\,s SleepyDog watchdog; ARIES IoT v2 samples BMI088 over dedicated SPI Channel 2 and APDS-9960 over I2C Channel 8.
+
+\subsection{Circuit Diagrams and Connection Details}
+BH1750 sensors use isolated software-I2C GPIO pairs to eliminate address clashes; analog probes connect to 10-bit ADC channels with 3.3\,V reference.
+
+\subsection{Pin Configurations}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}p{0.44\textwidth}}
+\toprule
+\textbf{Sensor / Bus} & \textbf{Board} & \textbf{Pin Assignment} \\
+\midrule
+\endhead
+Turbidity / TDS / pH & Nano 33 IoT & \texttt{A0} / \texttt{A1} / \texttt{A2} \\
+DS18B20 Water Temp & Nano 33 IoT & \texttt{D4} (OneWire) \\
+DHT22 Air Temp/RH & Nano 33 IoT & Auto-scan \texttt{D2, D3, A3} \\
+BH1750 L1 / L2 / L3 & Nano 33 IoT & \texttt{D5/D6}, \texttt{D9/D10}, \texttt{D7/D8} (SW-I2C) \\
+APDS-9960 / BMI088 & ARIES IoT v2 & Onboard I2C Ch.\,8 / SPI Ch.\,2 \\
+\bottomrule
+\end{longtable}
+
+\subsection{Power Requirements}
+5\,V USB regulated supplies for Nano 33 IoT and ARIES IoT v2 (with 500\,ms boot rail-settling delay and 3$\times$ IMU retry for external USB adapters); AC mains for pump via WiZ Smart Plug.
+
+\subsection{Hardware Interfacing Details}
+ARIES mounts to the circulation pipe; Nano 33 IoT probes submerge in the reservoir with waterproof DS18B20; overhead cameras monitor the 3-layer rig (5 pipes per layer, 8 slots per pipe, 120 plant slots total).
+
+\subsection{Installation and Assembly Procedures}
+Mount sensors on respective layers, connect Wi-Fi credentials (\texttt{CSRL-tplink-AP24}), flash firmware via Arduino IDE, and verify serial output at \texttt{115200} baud.
+
+\subsection{Photographs of Hardware Setup}
+\textit{[Placeholder: Insert monochrome photographs of the 3-layer (5 pipes $\times$ 8 slots = 120 plants) hydroponic rig, Nano 33 IoT sensor wiring, pipe-mounted ARIES IoT v2, and overhead camera rig here.]}
+
+% =========================================================================
+\section{Software Documentation}
+% =========================================================================
+\subsection{Programming Languages and Frameworks}
+TypeScript/Node.js (Express v5), React + Vite v8, Python 3.12 (YOLOv8, OpenCV, Paramiko), C++ (Arduino), and PostgreSQL SQL.
+
+\subsection{Software Libraries and Dependencies}
+\texttt{@prisma/client}, \texttt{pg}, \texttt{socket.io}, \texttt{aedes}, \texttt{express-rate-limit}, \texttt{helmet}, \texttt{lucide-react}, \texttt{framer-motion}, \texttt{ultralytics}, \texttt{WiFiNINA}, \texttt{DallasTemperature}, \texttt{Adafruit\_SleepyDog}.
+
+\subsection{Development Environment}
+Local development on Windows (`E:\Digital_Twin\Digital_twin_dev`) with deployment to Ubuntu Linux (`192.168.0.21`) at `/home/cse-dept/Desktop/Digital_Twin_Latest`.
+
+\subsection{Source Code Structure}
+\begin{itemize}
+  \item \texttt{backend/src/services/hydro-ai/} (Copilot + \texttt{mas1/})
+  \item \texttt{backend/src/services/hydro-agents/} (BioCirca Agents 1--6 + orchestrator)
+  \item \texttt{backend/src/routes/} (\texttt{hydro-ai.routes.ts}, \texttt{biocirca.routes.ts}, \texttt{actuation.routes.ts})
+  \item \texttt{frontend/src/components/hydro/} (\texttt{Mas1ScenarioLab.tsx}, \texttt{BioCircaCockpit.tsx}, \texttt{ControlsPanel.tsx})
+\end{itemize}
+
+\subsection{Module Descriptions}
+Covers 4 Copilot agents, 5 MAS-1 agents, 6 BioCirca agents, and 2 CV diagnostic agents (detailed in Section 9).
+
+\subsection{API Documentation}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.12\textwidth} >{\raggedright\arraybackslash}p{0.42\textwidth} >{\raggedright\arraybackslash}p{0.40\textwidth}}
+\toprule
+\textbf{Method} & \textbf{Endpoint} & \textbf{Purpose} \\
+\midrule
+\endhead
+POST & \texttt{/api/hydro/ai/coordinator} & Unified Copilot + MAS-1 chat dispatch \\
+GET & \texttt{/api/hydro/ai/mas1/scenarios} & List versioned scenarios in library \\
+POST & \texttt{/api/hydro/ai/mas1/research-cycle} & Run full 5-agent MAS-1 pipeline \\
+POST & \texttt{/api/hydro/ai/mas1/experiments/:id/analyze} & Run AnalystAgent evaluation \\
+GET & \texttt{/api/hydro/biocirca/state} & Latest 6-agent BioCirca arbitration frame \\
+POST & \texttt{/api/hydro/biocirca/evaluate} & Trigger immediate BioCirca evaluation \\
+GET & \texttt{/api/hydro/pump} & Live WiZ + ARIES vibration status \\
+\bottomrule
+\end{longtable}
+
+\subsection{Database Schema}
+Defined in \texttt{backend/prisma/schema.prisma}: core topology/sensor tables plus \texttt{ScenarioLibrary}, \texttt{ScenarioSimulationRun}, \texttt{ScenarioExperiment}, and \texttt{ScenarioFinding}.
+
+\subsection{Configuration Files}
+\texttt{backend/.env} (\texttt{DATABASE\_URL}, \texttt{PORT=3002}, \texttt{MQTT\_PORT=1886}), \texttt{prisma.config.ts}, and \texttt{.deploy.env} (gitignored server deployment config).
+
+\subsection{Authentication and Authorization Mechanisms}
+JWT bearer tokens signed with \texttt{JWT\_SECRET}, bcrypt-hashed user credentials, and role-based access (\texttt{admin}, \texttt{operator}, \texttt{viewer}).
+
+\subsection{Third-Party Software and Tools}
+ThingsBoard CE (\texttt{8080}), Eclipse oneM2M (\texttt{8081}), Ollama local LLM server (\texttt{11434}), and PostgreSQL.
+
+% =========================================================================
+\section{Methodology and Implementation}
+% =========================================================================
+\subsection{Proposed Methodology}
+A hybrid cognitive architecture combining physics-based mathematical models (for deterministic safety and real-time control) with local LLMs (for hypothesis generation, natural-language SQL, and explainability).
+
+\subsection{Implementation Strategy}
+Additive modular deployment: MAS-1 and BioCirca-Hydro were built as isolated service directories and mounted onto Express/Socket.IO without altering existing testbed pipelines.
+
+\subsection{Module-wise Implementation Details}
+\begin{itemize}
+  \item \textbf{Hydro-AI Copilot:} \texttt{HydroAiCoordinator} (\texttt{qwen2.5:3b}), \texttt{HydroLiveAgent} (\texttt{qwen2.5:1.5b}), \texttt{HydroSqlAgent} (\texttt{qwen2.5-coder:1.5b}), \texttt{HydroSimAgent} (\texttt{deepseek-r1:1.5b}).
+  \item \textbf{MAS-1:} \texttt{HypothesisAgent} $\rightarrow$ \texttt{ScenarioBuilderAgent} $\rightarrow$ \texttt{SimulationAgent} $\rightarrow$ \texttt{ExperimentPlannerAgent} $\rightarrow$ \texttt{AnalystAgent}.
+  \item \textbf{BioCirca-Hydro:} Agents 1--5 evaluate domain physics; Agent 6 arbitrates via priority hierarchy.
+  \item \textbf{CV Agents:} \texttt{BasilCvAgentService} (1\,h capture, 45\,s diagnostic loop) and \texttt{HydroCameraCVService} (10-slot registry).
+\end{itemize}
+
+\subsection{Algorithms and Mathematical Models}
+\textbf{BioCirca Agent 1 (3-Layer DLI):}
+\[
+  \text{PAR} \approx \frac{\text{Lux}}{54.0}, \qquad \text{DLI}(t) = \int \text{PAR}(t)\,dt \times 10^{-6} \times 3600, \qquad k = -\frac{\ln(\text{Lux}_{\text{bottom}} / \text{Lux}_{\text{top}})}{0.6}
+\]
+\textbf{BioCirca Agent 2 (Henry's Law DO \& $Q_{10}$):}
+\[
+  \text{DO}_{\text{sat}}(T_w) = 14.652 - 0.41022\,T_w + 0.007991\,T_w^2 - 0.000077774\,T_w^3, \qquad Q_{10} = 2^{(T_w - 20)/10}
+\]
+\textbf{BioCirca Agent 3 (Buffer Capacity \& Autotoxicity):}
+\[
+  \beta = \left|\frac{\Delta \text{pH}}{\Delta t}\right|^{-1}, \qquad \text{Autotoxicity} = \min\!\left(100,\; 0.02\,\text{Turbidity} + 25\,\frac{|\text{TDS} - \text{TDS}_{\text{init}}|}{\max(\text{TDS}_{\text{init}}, 100)}\right)
+\]
+\textbf{BioCirca Agent 4 (VPD \& Circadian Leaf Angle):}
+\[
+  \text{VPD} = 0.6108\,\exp\!\left(\frac{17.27\,T_a}{T_a + 237.3}\right)\!\left(1 - \frac{\text{RH}}{100}\right), \qquad \hat{\theta}(t) = 37^\circ + 11^\circ\cos\!\left(\frac{2\pi t}{24} - \frac{13\pi}{12}\right)
+\]
+\textbf{BioCirca Agent 6 (Weighted Arbitration):} $w_i = \frac{u_i \cdot m_i}{\sum_j u_j \cdot m_j}$ with $m = \{1.5, 1.3, 1.15, 1.0, 0.9\}$.\\
+\textbf{MAS-1 ExperimentPlannerAgent \& AnalystAgent:}
+\begin{align*}
+  D(a, b) &= \sqrt{\left(\frac{\text{pH}_a - \text{pH}_b}{1.0}\right)^2 + \left(\frac{\text{TDS}_a - \text{TDS}_b}{200}\right)^2 + \left(\frac{T_{w,a} - T_{w,b}}{3.0}\right)^2 + \left(\frac{L_a - L_b}{3000}\right)^2}\\
+  E_{\text{pred}}\,(\%) &= \frac{1}{3}\Bigg(\frac{|\text{pH}_{\text{act}} - \text{pH}_{\text{pred}}|}{\max(\text{pH}_{\text{pred}}, 1)} + \frac{|\text{TDS}_{\text{act}} - \text{TDS}_{\text{pred}}|}{\max(\text{TDS}_{\text{pred}}, 50)} + \frac{|T_{w,\text{act}} - T_{w,\text{pred}}|}{\max(T_{w,\text{pred}}, 10)}\Bigg) \times 100
+\end{align*}
+
+\subsection{Data Acquisition and Processing}
+Nano 33 IoT averages 20 analog samples for turbidity/TDS/pH; ARIES computes 10-sample peak-to-peak Euclidean acceleration delta ($\sqrt{\Delta x^2 + \Delta y^2 + \Delta z^2}$) with peak-hold between UDP transmissions.
+
+\subsection{Communication Protocols}
+HTTP/1.1 REST, MQTT (Mosquitto/Aedes), oneM2M HTTP, Unicast UDP (\texttt{5005}), WiZ UDP JSON-RPC (\texttt{38899}), and Socket.IO WebSockets.
+
+\subsection{Integration Mechanisms}
+\texttt{biocircaOrchestrator.setSocketServer(io)} and \texttt{ariesVibrationService.setSocketServer(io)} push live events without polling overhead.
+
+\subsection{Data Storage and Management}
+Time-series readings persist in \texttt{sensor\_readings}; scenarios, simulation trajectories, A/B experiments, and findings persist relationally with cascade deletes in PostgreSQL.
+
+\subsection{Security Implementation}
+SQL sandbox forbids \texttt{INSERT/UPDATE/DELETE/DROP/ALTER}; rate limiters protect \texttt{/api/} and \texttt{/api/auth/login}.
+
+\subsection{Step-by-Step Implementation Procedures}
+(1) Extend Prisma schema \& create PostgreSQL tables; (2) Implement MAS-1 \& BioCirca services; (3) Mount Express routes \& Socket.IO hooks; (4) Build React UI panels; (5) Compile and deploy.
+
+% =========================================================================
+\section{Installation and Deployment}
+% =========================================================================
+\subsection{Installation Prerequisites}
+Ubuntu 22.04/24.04 server with Node.js 20+, PostgreSQL 15+, Python 3.12, and Ollama.
+
+\subsection{Environment Configuration}
+Configure \texttt{backend/.env} (\texttt{PORT=3002}, \texttt{MQTT\_PORT=1886}, \texttt{DATABASE\_URL}) and local \texttt{.deploy.env}.
+
+\subsection{Hardware Installation}
+Flash \texttt{hydroponics\_nano33\_iot.ino} to Nano 33 IoT and \texttt{ARIES.ino} to ARIES IoT v2; connect WiZ plug \texttt{192.168.0.53} to pump mains.
+
+\subsection{Software Installation}
+Run \texttt{npm install}, \texttt{npx prisma generate}, and \texttt{npm run build} in both \texttt{backend/} and \texttt{frontend/}.
+
+\subsection{Network Configuration}
+Assign static/reserved LAN IPs (\texttt{.21} server, \texttt{.53} WiZ, \texttt{.54} ARIES) and verify UDP \texttt{5005} and TCP \texttt{3002}, \texttt{5174}, \texttt{8080} reachability.
+
+\subsection{Database Configuration}
+Ensure \texttt{Digital\_twin\_dev\_11} contains the 4 MAS-1 tables (\texttt{scenario\_library}, \texttt{scenario\_simulation\_runs}, \texttt{scenario\_experiments}, \texttt{scenario\_findings}).
+
+\subsection{Deployment Architecture}
+Managed via \texttt{systemd --user} units: \texttt{digital-twin-backend-v2.service} (\texttt{:3002}) and \texttt{digital-twin-frontend-v2.service} (\texttt{:5174}).
+
+\subsection{Server and Cloud Configuration}
+100\% on-premise LAN server deployment (\texttt{192.168.0.21}) with zero mandatory cloud dependencies.
+
+\subsection{Step-by-Step Deployment Procedures}
+Upload updated files via SFTP, run \texttt{npx prisma generate} and \texttt{npm run build}, execute \texttt{systemctl --user restart digital-twin-backend-v2.service digital-twin-frontend-v2.service}, and log in \texttt{deployment\_log.md}.
+
+\subsection{Initial System Configuration}
+On first load of \texttt{/api/hydro/ai/mas1/scenarios}, \texttt{Mas1ScenarioService.ensureSeededFromLive()} seeds initial scenarios from live telemetry if the table is empty.
+
+% =========================================================================
+\section{Testing and Validation}
+% =========================================================================
+\subsection{Testing Methodology}
+Bottom-up validation: firmware serial/UDP sniffing, database schema verification, TypeScript/Vite compilation, end-to-end MAS-1 cycle script (\texttt{test-mas1.ts}), and live HTTP endpoint checks.
+
+\subsection{Unit Testing}
+Verified individual agent equations (DLI, Henry's Law DO, buffer $\beta$, Euclidean distance $D(a,b)$) and SQL sandbox rejection of destructive keywords.
+
+\subsection{Integration Testing}
+Verified ThingsBoard HTTP \texttt{8080} ingestion, ARIES UDP \texttt{5005} reception, and Socket.IO \texttt{hydro:multiagent} emission.
+
+\subsection{Functional Testing}
+Tested MAS-1 full 5-agent research cycle (\texttt{raise TDS 10\% at night on layer 2}), versioning (\texttt{v2}), and retirement.
+
+\subsection{System Testing}
+Verified full-stack live operation on \texttt{192.168.0.21:3002} and \texttt{:5174} with concurrent MAS-1 and BioCirca-Hydro execution.
+
+\subsection{Performance Testing}
+Frontend Vite production build completed in \texttt{13.5--26.3\,s} (3,713 modules); BioCirca evaluation executes every 5\,s with negligible CPU overhead.
+
+\subsection{Security Testing}
+Confirmed \texttt{HydroSqlAgent} blocks non-\texttt{SELECT} queries and \texttt{.deploy.env} is excluded via \texttt{.gitignore}.
+
+\subsection{Compatibility Testing}
+Verified ARIES IoT v2 cold-boot recovery on external USB power adapters via 3$\times$ \texttt{accel.begin()} retry.
+
+\subsection{Test Cases and Test Scenarios}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.31\textwidth}}
+\toprule
+\textbf{Test Case} & \textbf{Input / Condition} & \textbf{Observed Result} \\
+\midrule
+\endhead
+MAS-1 Research Cycle & Goal: ``raise TDS 10\% at night on layer 2'' & Scenario \texttt{\#1} created, sim risk 100, \texttt{T2 vs T1}, Analyst \texttt{err=2.06\%}, \texttt{v2} retired \\
+BioCirca Arbitration & WiZ ON + 0.0\,mm/s vibration & Agent 5 dominant (35.2\%), Hardware Interlock \texttt{True} \\
+ARIES Vibration ON/OFF & Vibration $2.86\,\text{m/s}^2$ vs $0.28\,\text{m/s}^2$ ($\ge 1.50$) & \texttt{isMotorRunning: True} (\texttt{PUMP ON}) vs \texttt{False} (\texttt{STOPPED}) \\
+Live Server Endpoints & \texttt{:3002/api/hydro/biocirca/state}, \texttt{:5174/} & Both returned \texttt{HTTP 200 OK} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Validation Methodology}
+Cross-checked live UDP packets with \texttt{python3} sniffers and live REST payloads via \texttt{Invoke-WebRequest}.
+
+\subsection{Test Results and Observations}
+All deployed endpoints (\texttt{/api/hydro/ai/mas1/scenarios}, \texttt{/api/hydro/biocirca/state}, \texttt{/api/hydro/pump}, and \texttt{:5174/}) passed live \texttt{200 OK} verification.
+
+% =========================================================================
+\section{Results and Performance Analysis}
+% =========================================================================
+\subsection{Experimental Setup}
+Closed-loop benchtop hydroponic rig at NITK CSRL connected to \texttt{192.168.0.21} over local Wi-Fi.
+
+\subsection{Dataset or Input Specifications}
+Live sensor streams (pH, TDS, turbidity, water/air temp, humidity, 3-layer lux, BMI088 vibration) plus 24--48h PostgreSQL history.
+
+\subsection{Performance Metrics}
+Prediction error $E_{\text{pred}}\%$, confidence score ($0.25$--$0.98$), arbitration vote weights ($\%$), and HTTP/UDP latency.
+
+\subsection{Experimental Results}
+MAS-1 successfully synthesized live-data scenarios (\texttt{err=2.06\%} in initial Analyst check); BioCirca-Hydro immediately flagged dry-run fault conditions when WiZ was ON without motor vibration.
+
+\subsection{Graphs and Statistical Analysis}
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, draw=black, fill=white, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.85cm, text width=2.4cm, line width=0.8pt},
+  widebox/.style={rectangle, draw=black, fill=white, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.9cm, text width=11.0cm, line width=1.1pt},
+  arr/.style={-{Stealth[length=2.2mm]}, draw=black, line width=0.8pt}
+]
+\node[box] (a5) at (0,2.2) {\textbf{Agent 5 (1.5x)}\\Cavitation\\Weight: 35.2\%};
+\node[box] (a2) at (3.0,2.2) {\textbf{Agent 2 (1.3x)}\\Henry DO\\Weight: 28.7\%};
+\node[box] (a4) at (6.0,2.2) {\textbf{Agent 4 (1.15x)}\\Turgor/VPD\\Weight: 12.7\%};
+\node[box] (a3) at (9.0,2.2) {\textbf{Agent 3 (1.0x)}\\Ionic Drift\\Weight: 13.9\%};
+\node[box] (a1) at (12.0,2.2) {\textbf{Agent 1 (0.9x)}\\3-Layer DLI\\Weight: 9.5\%};
+
+\node[widebox] (a6) at (6.0,0.4) {\textbf{Agent 6: Cognitive Multi-Objective Arbitrator}\\Priority: Agent 5 $\gg$ Agent 2 $\gg$ Agent 4 $\gg$ Agent 3 $\gg$ Agent 1 $\mid$ Socket.IO \texttt{hydro:multiagent}};
+
+\draw[arr] (a5.south) -- (a6.north);
+\draw[arr] (a2.south) -- (a6.north);
+\draw[arr] (a4.south) -- (a6.north);
+\draw[arr] (a3.south) -- (a6.north);
+\draw[arr] (a1.south) -- (a6.north);
+\end{tikzpicture}%
+}
+\caption{Observed BioCirca-Hydro vote distribution during live hardware interlock event.}
+\end{figure}
+
+\subsection{Resource Utilization}
+Backend Node.js service consumes $\sim$303--360\,MB RAM; Ollama local inference runs on demand.
+
+\subsection{Accuracy, Efficiency and Reliability}
+Unicast UDP \texttt{5005} eliminated 3--7\,s broadcast packet gaps; HTTP \texttt{8080} telemetry bypassed port \texttt{1883} broker conflicts reliably.
+
+\subsection{Latency and Response Time}
+REST API responses $< 50\,\text{ms}$; BioCirca arbitration cadence $5\,\text{s}$; ARIES vibration updates every $0.5$--$2\,\text{s}$.
+
+\subsection{Performance Evaluation}
+System meets real-time monitoring and safety interlock requirements with zero cloud latency.
+
+\subsection{Discussion of Results}
+Combining physical vibration sensing with virtual DO and chemical aging models provides actionable diagnostics impossible with single-threshold controllers.
+
+% =========================================================================
+\section{Comparison with Existing State-of-the-Art Solutions}
+% =========================================================================
+\subsection{Comparison with Existing Research}
+Unlike single-agent LLM chatbots or standalone YOLOv8 scripts, this platform integrates 17 coordinated agents with closed-loop Digital Twin simulation and A/B experiment tracking.
+
+\subsection{Comparison with Commercially Available Solutions}
+Commercial controllers (e.g., Bluelab/Atlas) offer static dosing without predictive DO hypoxia modeling, buffer-capacity flush forecasting, or acoustic pump verification.
+
+\subsection{Feature-wise Comparison}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.34\textwidth} >{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}p{0.32\textwidth}}
+\toprule
+\textbf{Capability} & \textbf{Conventional IoT} & \textbf{Proposed System} \\
+\midrule
+\endhead
+Dissolved Oxygen Monitoring & Costly physical DO probe & Sensorless Henry's Law + $Q_{10}$ (Agent 2) \\
+Reservoir Flush Scheduling & Fixed 7--14 day calendar & Buffer $\beta$ + autotoxicity countdown (Agent 3) \\
+Simulation Scenarios & Hardcoded UI presets & Autonomous versioned DB library (MAS-1) \\
+Pump Verification & Relay ON/OFF state only & BMI088 acoustic vibration interlock (Agent 5) \\
+AI Execution & Cloud API required & Local Ollama + deterministic fallback \\
+\bottomrule
+\end{longtable}
+
+\subsection{Performance Comparison}
+Achieves proactive 6--12\,h turgor warning and immediate dry-run fault detection compared to reactive post-damage alarms.
+
+\subsection{Cost and Resource Comparison}
+Eliminates industrial DO probes and cloud API fees by leveraging DS18B20/DHT22 physics models and local Ollama models.
+
+\subsection{Advantages of the Proposed System}
+Explainable thought-traces, zero hardcoded scenario limits, safety-first arbitration, and full on-premise privacy.
+
+\subsection{Demonstration of Technical Improvements}
+Verified live on \texttt{192.168.0.21} with real hardware telemetry and live WebSocket streaming.
+
+% =========================================================================
+\section{Technical Contributions and Impact}
+% =========================================================================
+\subsection{Major Technical Contributions}
+BioCirca-Hydro 6-agent framework, MAS-1 5-agent scenario research engine, and ARIES/WiZ acoustic interlock.
+
+\subsection{Research Contributions}
+Practical realization of multi-timescale agricultural cyber-physical arbitration and virtual biochemical sensing.
+
+\subsection{Engineering Contributions}
+Production-ready TypeScript/React/PostgreSQL stack with \texttt{systemd} persistence and resilient hardware drivers.
+
+\subsection{Practical Applications}
+Vertical farms, university agritech testbeds, controlled-environment agriculture (CEA), and research greenhouses.
+
+\subsection{Operational Benefits}
+Reduced nutrient water waste, prevented pump dry-runs, and automated experiment documentation.
+
+\subsection{Scalability and Interoperability}
+Modular agent interfaces allow adding new crop recipes, tiers, or testbeds via PostgreSQL without rewriting core logic.
+
+\subsection{Potential for Real-World Adoption}
+Low hardware cost and offline LAN operation make it suitable for commercial polyhouses and campus labs.
+
+\subsection{Technology Transfer Possibilities}
+Ready for packaging as an edge-appliance software suite for smart agriculture startups.
+
+% =========================================================================
+\section{Intellectual Property and Patent Potential}
+% =========================================================================
+\subsection{Identification of Patentable Components}
+(1) BioCirca Agent 2 sensorless virtual DO + $Q_{10}$ thermal decoupling; (2) BioCirca Agent 3 $\beta$-autotoxicity predictive renewal; (3) Agent 5 acoustic-interlock arbitrator; (4) MAS-1 closed-loop A/B scenario engine.
+
+\subsection{Novel Technical Mechanisms}
+Cross-verifying electrical smart-plug state against pipe-mounted IMU vibration before permitting biological oxygenation commands.
+
+\subsection{Innovative Processes and Methods}
+Automated Euclidean baseline-parity pairing of hydroponic tiers for live A/B hypothesis validation.
+
+\subsection{Potential Patent Claims}
+Method and apparatus for multi-objective hydroponic control using virtual Henry's Law DO estimation, chemical buffer-capacity aging, and hardware vibration interlock arbitration.
+
+\subsection{Copyright and Licensing Details}
+Developed at NITK CSRL; proprietary project codebase with modular internal licensing.
+
+\subsection{Open-Source Compliance}
+Uses MIT/Apache-2.0/BSD-licensed libraries (React, Express, Prisma, Socket.IO, Ultralytics/Python ecosystem).
+
+\subsection{IP Ownership and Attribution}
+Owned by NITK Smart IoT Testbed / CSRL project authors and contributors.
+
+% =========================================================================
+\section{User Manual and Operational Guidelines}
+% =========================================================================
+\subsection{System Operating Procedures}
+Access Frontend at \texttt{http://192.168.0.21:5174/}, select \textit{Hydroponic Topology}, monitor the BioCirca Cockpit on Dashboard, and run custom research scenarios in Analytics $\rightarrow$ Scenarios.
+
+\subsection{User Interface Documentation}
+\begin{itemize}
+  \item \textbf{Dashboard:} Live environmental cards, 3-layer lux, Circulation Pump (\texttt{PUMP ON} / \texttt{STOPPED}), and BioCirca 6-Agent Cockpit.
+  \item \textbf{Analytics (MAS-1 Lab):} Custom goal input, \textit{Generate \& Run New Scenario}, \textit{Apply to Twin}, \textit{Sim}, \textit{Plan A/B}, \textit{Analyze}, \textit{+vN}, and \textit{Retire}.
+  \item \textbf{HydroSprout Chat Drawer:} Conversational Copilot supporting live queries, SQL, simulations, and MAS-1 commands.
+\end{itemize}
+
+\subsection{User Access and Roles}
+Supports \texttt{admin}, \texttt{operator}, and \texttt{viewer} roles via JWT login.
+
+\subsection{Configuration Instructions}
+Adjust thresholds in \texttt{aries-vibration.service.ts} (\texttt{1.50 m/s\textsuperscript{2}}), \texttt{hydroponics\_nano33\_iot.ino} (\texttt{TELEMETRY\_MS}), and \texttt{backend/.env}.
+
+\subsection{Step-by-Step Usage Guidelines}
+Enter a hypothesis goal $\rightarrow$ click \textit{Generate \& Run New Scenario} $\rightarrow$ inspect Twin risk \& A/B assignment $\rightarrow$ click \textit{Analyze} after observation window.
+
+\subsection{Administrator Guidelines}
+Manage services using \texttt{systemctl --user status/restart digital-twin-backend-v2.service digital-twin-frontend-v2.service}.
+
+\subsection{Screenshots and Illustrations}
+\textit{[Placeholder: Insert monochrome UI screenshots of Dashboard BioCirca Cockpit, MAS-1 Scenario Lab, and Actuations page.]}
+
+\subsection{Operational Precautions}
+Do not ingest hydroponic reservoir water; verify pump submergence before overriding hardware interlocks.
+
+% =========================================================================
+\section{Maintenance and Troubleshooting}
+% =========================================================================
+\subsection{Preventive Maintenance Procedures}
+Rinse pH/TDS probes bi-weekly, verify BH1750 optical windows, and check pipe mounting of ARIES IoT v2.
+
+\subsection{Hardware Maintenance}
+Recalibrate pH probe (\texttt{PH7\_VOLTAGE = 2.50}) monthly; inspect WiZ Smart Plug Wi-Fi connectivity.
+
+\subsection{Software Updates}
+Deploy via SFTP to \texttt{/home/cse-dept/Desktop/Digital\_Twin\_Latest}, run \texttt{npx prisma generate} and \texttt{npm run build}, and restart services.
+
+\subsection{System Monitoring}
+Monitor logs via \texttt{journalctl --user -u digital-twin-backend-v2.service -f} and verify \texttt{:3002} / \texttt{:5174} HTTP 200.
+
+\subsection{Error Handling}
+Watchdog timers (16\,s on Nano 33 IoT) and 3$\times$ IMU boot retries prevent silent hardware lockups.
+
+\subsection{Common Issues and Solutions}
+\begin{itemize}
+  \item \textbf{ThingsBoard MQTT Port Conflict:} If Mosquitto occupies \texttt{1883}, use ThingsBoard HTTP \texttt{8080} (\texttt{/api/v1/<TOKEN>/telemetry}).
+  \item \textbf{ARIES \texttt{0.00} on External USB:} Ensure updated \texttt{ARIES.ino} with 500\,ms boot delay and loop IMU retry is flashed.
+\end{itemize}
+
+\subsection{Backup and Recovery Procedures}
+Dump PostgreSQL databases regularly via \texttt{pg\_dump Digital\_twin\_dev\_11} and \texttt{Digital\_twin}.
+
+\subsection{Security Updates}
+Keep Node.js, npm packages, and Ubuntu security patches updated; rotate \texttt{JWT\_SECRET} if exposed.
+
+\subsection{Maintenance Schedules}
+Daily automated CV/agent checks; bi-weekly probe cleaning; monthly full calibration and DB backup.
+
+% =========================================================================
+\section{Limitations and Challenges}
+% =========================================================================
+\subsection{Current System Limitations}
+Virtual DO (Agent 2) is a thermodynamic estimate rather than a direct electrochemical measurement; Arduino Nano 33 IoT turbidity probe requires physical calibration.
+
+\subsection{Technical Challenges}
+Wi-Fi interference can delay UDP packets if broadcast-only addressing is used (mitigated via unicast UDP to \texttt{192.168.0.21}).
+
+\subsection{Hardware Constraints}
+Single-reservoir plumbing limits independent chemical dosing per tier during physical A/B experiments unless isolated manifolds are used.
+
+\subsection{Software Limitations}
+An unrelated pre-existing syntax error in \texttt{hydro-camera-cv.service.ts} prevents strict \texttt{tsc} full-project emit, though \texttt{ts-node} executes all MAS-1 and BioCirca modules cleanly.
+
+\subsection{Performance Bottlenecks}
+Local Ollama 3B/1.5B inference takes 2--8\,s per query depending on host CPU/GPU load.
+
+\subsection{Deployment Challenges}
+Managing multiple concurrent ports (\texttt{3002}, \texttt{5174}, \texttt{8080}, \texttt{8081}, \texttt{1886}) requires consistent \texttt{.env} coordination.
+
+\subsection{Known Issues and Dependencies}
+Depends on local Wi-Fi AP (\texttt{CSRL-tplink-AP24}) stability and PostgreSQL availability.
+
+% =========================================================================
+\section{Future Scope and Enhancements}
+% =========================================================================
+\subsection{Proposed Improvements}
+Resolve the pre-existing syntax issue in \texttt{hydro-camera-cv.service.ts}, add closed-loop peristaltic dosing pumps per tier, and calibrate turbidity NTU curves.
+
+\subsection{Additional Features}
+Automated multi-day A/B statistical significance ($p$-value) reporting in AnalystAgent and mobile push notifications.
+
+\subsection{Advanced Technology Integration}
+Reinforcement learning (RL) policy tuning atop Agent 6's Pareto weights and edge TensorRT acceleration for YOLOv8.
+
+\subsection{Performance Optimization}
+Code-split the Vite frontend bundle to reduce chunk size below 500\,kB.
+
+\subsection{Scalability Enhancements}
+Multi-rack federation across multiple greenhouses using MQTT/oneM2M namespaces.
+
+\subsection{Additional Research Possibilities}
+Publish comparative datasets on Virtual DO vs optical DO accuracy and $\beta$-autotoxicity flush savings.
+
+\subsection{Commercialization Opportunities}
+Turnkey smart-hydroponic appliance for urban farms, culinary herb producers, and agritech education labs.
+
+% =========================================================================
+\section{References and Appendices}
+% =========================================================================
+\subsection{Research Papers and Publications}
+\begin{enumerate}
+  \item Benson, B. B., \& Krause, D. (1984). \textit{The concentration and isotopic fractionation of oxygen dissolved in freshwater and seawater in equilibrium with the atmosphere}. Limnology and Oceanography (Henry's Law DO polynomial basis).
+  \item Resh, H. M. (2022). \textit{Hydroponic Food Production: A Definitive Guidebook}. CRC Press.
+\end{enumerate}
+
+\subsection{Technical Standards and Specifications}
+oneM2M TS-0001 / TS-0004 HTTP binding; ThingsBoard MQTT/HTTP Device API v1; IEEE 802.11n LAN telemetry.
+
+\subsection{Hardware Datasheets}
+Bosch Sensortec BMI088 6-axis IMU; Broadcom APDS-9960; ROHM BH1750FVI; Maxim DS18B20; Arduino Nano 33 IoT; VEGA ARIES IoT v2.
+
+\subsection{Software Documentation}
+Prisma ORM v7, Express v5, Socket.IO v4, React v19 / Vite v8, Ultralytics YOLOv8, Ollama API.
+
+\subsection{API References}
+Internal REST endpoints under \texttt{/api/hydro/ai/*}, \texttt{/api/hydro/biocirca/*}, and \texttt{/api/hydro/pump}.
+
+\subsection{Configuration Files}
+\texttt{backend/.env}, \texttt{backend/prisma/schema.prisma}, \texttt{.deploy.env}.
+
+\subsection{Source Code References}
+All source modules under \texttt{E:\textbackslash Digital\_Twin\textbackslash Digital\_twin\_dev\textbackslash}.
+
+\subsection{Additional Diagrams and Tables}
+Refer to Figures 1--3 and summary tables in Sections 7, 8, 11, and 13.
+
+\subsection{Supporting Experimental Data}
+Verified MAS-1 test output (\texttt{test-mas1.ts}) and live server verification logs in \texttt{deployment\_log.md}.
+
+% =========================================================================
+\section{Document Control and Revision History}
+% =========================================================================
+\subsection{Document Title and Identification Number}
+\textbf{Title:} BioCirca-Hydro \& MAS-1 Multi-Agent Digital Twin Technical Specification \quad \textbf{Doc ID:} \texttt{CSRL-DT-HYD-2026-01}
+
+\subsection{Document Version}
+\textbf{Version:} \texttt{2.0} (Monochrome Complete 21-Section Edition)
+
+\subsection{Preparation Date}
+December 1, 2026
+
+\subsection{Author and Contributor Details}
+Prepared by NITK Smart IoT Testbed / CSRL Digital Twin Engineering Team.
+
+\subsection{Technical Reviewer Details}
+CSRL Hydroponics \& Embedded Systems Review Board.
+
+\subsection{Approval Authority}
+Principal Investigator, NITK Smart IoT Testbed.
+
+\subsection{Revision History}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.14\textwidth} >{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.60\textwidth}}
+\toprule
+\textbf{Version} & \textbf{Date} & \textbf{Summary of Changes} \\
+\midrule
+\endhead
+1.0 & 2026-12-01 & Initial monochrome agent inventory and formulas \\
+1.1 & 2026-12-01 & Highlighted BioCirca Agents 2 \& 3 novelty and fixed page margins \\
+2.0 & 2026-12-01 & Expanded to full 21-section standardized technical specification \\
+\bottomrule
+\end{longtable}
+
+\subsection{Change Log}
+Added complete hardware/software documentation, deployment, testing, IP/patent analysis, user manual, maintenance, and references.
+
+\subsection{Document Distribution and Access Control}
+Internal CSRL \& NITK Testbed Distribution; stored at \texttt{docs/Hydroponics\_MultiAgent\_Technical\_Report\_Monochrome.tex}.
+
+\end{document}
