@@ -19,8 +19,10 @@ Bmi088Accel accel(imuSPI, 0xFF);
 const char* WIFI_SSID     = "CSRL-tplink-AP24";
 const char* WIFI_PASSWORD = "CSRL@mps28022025";
 
-// WiZ Smart Plug Configuration (from Digital Twin service)
-IPAddress WIZ_PLUG_IP(192, 168, 0, 53);
+// WiZ Smart Plug Configuration (auto-discovers IP by hardware MAC)
+IPAddress WIZ_PLUG_IP(192, 168, 0, 46);
+IPAddress WIZ_BCAST_IP(192, 168, 0, 255);
+const char* WIZ_PLUG_MAC = "9877d5755430";
 const unsigned int WIZ_PORT = 38899; // Standard WiZ UDP port verified from backend
 
 // Digital Twin Server (unicast UDP 5005 — reliable Wi-Fi ACK/retry) + RPi broadcast
@@ -58,6 +60,8 @@ unsigned long lastGestureTime = 0;
 unsigned long lastPersonSeen = 0;
 unsigned long activeModeEnteredAt = 0;
 unsigned long lastSyncTime = 0;       // WiZ status sync timer
+unsigned long lastWizReplyTime = 0;   // Last valid WiZ UDP reply timestamp
+unsigned long lastWizDiscoverTime = 0;// Last WiZ broadcast discovery timestamp
 unsigned long lastTelemetryStream = 0;
 unsigned long lastWifiCheck = 0;
 unsigned long lastProxReadTime = 0;
@@ -74,6 +78,7 @@ float peakVibrationLevel = 0.0f;
 // Function declarations
 void sendWizSetPilot(bool state);
 void requestWizGetPilot();
+void discoverWizIp();
 void parseWizUdpResponse();
 void readVibration();
 void sendToRaspberryPi(bool isActive);
@@ -127,7 +132,8 @@ void setup() {
   // 3. Start UDP Socket on port 38899
   udp.begin(LOCAL_UDP_PORT);
 
-  // Initial status fetch from the WiZ plug
+  // Auto-discover WiZ plug IP by MAC and fetch initial status
+  discoverWizIp();
   requestWizGetPilot();
 
   Serial.println("System Ready!");
@@ -236,12 +242,29 @@ void sendWizSetPilot(bool state) {
   udp.print(payload);
   udp.endPacket();
 
-  Serial.print("[UDP Actuation Sent to 192.168.0.53:38899] -> ");
+  Serial.print("[UDP Actuation Sent to ");
+  Serial.print(WIZ_PLUG_IP);
+  Serial.print(":");
+  Serial.print(WIZ_PORT);
+  Serial.print("] -> ");
   Serial.println(payload);
+}
+
+// Broadcast discovery to auto-locate WiZ plug IP by MAC if it moves
+void discoverWizIp() {
+  lastWizDiscoverTime = millis();
+  String payload = "{\"method\":\"getPilot\"}";
+  udp.beginPacket(WIZ_BCAST_IP, WIZ_PORT);
+  udp.print(payload);
+  udp.endPacket();
 }
 
 // Poll plug for current status (syncs Digital Twin actuations)
 void requestWizGetPilot() {
+  unsigned long now = millis();
+  if ((lastWizReplyTime == 0 || (now - lastWizReplyTime > 8000)) && (now - lastWizDiscoverTime > 8000)) {
+    discoverWizIp();
+  }
   String payload = "{\"method\":\"getPilot\"}";
   udp.beginPacket(WIZ_PLUG_IP, WIZ_PORT);
   udp.print(payload);
@@ -257,6 +280,19 @@ void parseWizUdpResponse() {
     if (len > 0) {
       packetBuffer[len] = '\0';
       String res = String(packetBuffer);
+
+      // Auto-update WIZ_PLUG_IP if reply comes from our pinned WiZ MAC
+      String resLower = res;
+      resLower.toLowerCase();
+      if (resLower.indexOf(WIZ_PLUG_MAC) != -1) {
+        lastWizReplyTime = millis();
+        IPAddress senderIp = udp.remoteIP();
+        if (senderIp != WIZ_PLUG_IP && senderIp != IPAddress(0, 0, 0, 0)) {
+          WIZ_PLUG_IP = senderIp;
+          Serial.print("[AUTO-DISCOVERY] WiZ Switch IP updated -> ");
+          Serial.println(WIZ_PLUG_IP);
+        }
+      }
 
       // Check if response contains state from WiZ plug
       // Format: {"method":"getPilot",...,"result":{"state":true,...}}

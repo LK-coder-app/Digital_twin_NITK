@@ -1,0 +1,182 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{8pt}
+\setlength{\parindent}{0pt}
+\linespread{1.35}
+\sloppy
+\emergencystretch=3em
+
+\newcommand{\patsec}[1]{\begin{center}\textbf{\underline{#1}}\end{center}}
+
+\begin{document}
+
+\begin{center}
+\textbf{\Large AUTONOMOUS MULTI-AGENT COGNITIVE DIGITAL TWIN FOR CLOSED-LOOP PRECISION HYDROPONICS}
+\end{center}
+
+\patsec{Preamble}
+
+The rapid evolution of controlled-environment agriculture (CEA) and Internet of Things (IoT) technologies has driven an increasing demand for autonomous, fault-tolerant, and resource-efficient indoor cultivation platforms. Traditional hydroponic installations, while functional for basic nutrient delivery, rely predominantly on static threshold-based bang-bang controllers that monitor parameters such as pH, electrical conductivity (EC), total dissolved solids (TDS), and water temperature in isolation. Such fragmented control fails to account for coupled biophysical phenomena, including thermal dissolved oxygen (DO) depletion, chemical buffer exhaustion, circadian plant turgor loss, and mechanical pump dry-running.
+
+Moreover, existing hydroponic monitoring dashboards and digital twins are constrained by hardcoded simulation presets and costly, drift-prone sensors. In conventional setups, assessing root-zone oxygenation requires expensive optical or electrochemical DO probes that demand frequent calibration, while nutrient reservoirs are flushed on rigid calendar intervals (such as every 7 or 14 days), discarding viable mineral fertilizers and fresh water. Furthermore, smart relay switches only confirm electrical power delivery, offering no verification of physical impeller rotation or pipe cavitation.
+
+Given these challenges, the present invention proposes a unified multi-agent cognitive Digital Twin system and method for closed-loop precision hydroponics. The invention integrates a six-agent cognitive multi-objective arbitration engine (BioCirca-Hydro) featuring sensorless Henry's Law virtual dissolved oxygen and $Q_{10}$ thermal decoupling estimation, real-time chemical buffer-capacity ($\beta$) and autotoxicity-driven predictive reservoir renewal, acoustic pipe-vibration hardware interlocks, and a five-agent autonomous scenario creation and research pipeline (MAS-1) backed by a versioned database library.
+
+\patsec{FIELD OF THE INVENTION}
+
+[0001] The present invention pertains to the field of cyber-physical systems, precision agriculture, and multi-agent artificial intelligence, specifically focusing on a system and method for an autonomous cognitive Digital Twin for closed-loop hydroponic cultivation. The system goes beyond conventional threshold-based agricultural controllers by combining sensorless thermodynamic dissolved oxygen estimation, chemical aging forecasting, pipe-vibration mechanical interlocks, computer-vision chronobiology, and autonomous database-driven scenario research.
+
+\patsec{BACKGROUND OF THE INVENTION}
+
+[0002] Traditionally, indoor hydroponic systems rely on independent microcontroller loops that trigger dosing pumps or relays whenever a single sensor reading crosses a fixed threshold. While simple to deploy, these systems ignore cross-domain interactions---for example, elevated air temperature combined with high photosynthetic light accelerates transpiration and concentrates TDS, while elevated water temperature simultaneously lowers oxygen solubility and doubles root metabolic respiration demand.
+
+[0003] Furthermore, direct measurement of root-zone Dissolved Oxygen (DO) in benchtop and commercial hydroponics requires specialized optical or galvanic DO probes that are expensive, susceptible to biofouling, and require frequent membrane maintenance. Consequently, most low-cost IoT hydroponic systems omit DO monitoring entirely, leaving crops vulnerable to afternoon thermal hypoxia and root rot (\textit{Pythium}).
+
+[0004] Another persistent inefficiency lies in nutrient solution management and hardware actuation verification. Conventional farms discard and replace the entire nutrient reservoir on fixed calendar schedules rather than measuring actual chemical buffer degradation or root-exudate autotoxicity. Simultaneously, standard smart switches report only whether AC power is applied to a circulation pump, failing to detect unplugged cables, stalled impellers, or pipe airlocks.
+
+[0005] Finally, existing Digital Twin simulators for hydroponics are restricted to a small set of hardcoded preset scenarios (such as fixed normal growth, algae bloom, or pump failure curves). They cannot autonomously hypothesize new cultivation strategies from live sensor anomalies, simulate risk prior to physical execution, pair balanced treatment and control tiers, or validate predictions against real-world outcomes. Therefore, there is a clear need for a unified multi-agent cognitive Digital Twin architecture that overcomes all of these limitations.
+
+\patsec{OBJECTIVES OF THE INVENTION}
+
+[0006] The primary objective of the present invention is to provide an autonomous, offline-capable multi-agent Digital Twin platform for closed-loop precision hydroponics. Specifically, the invention seeks to: (a) synthesize Virtual Dissolved Oxygen and $Q_{10}$ root respiration stress without requiring a physical DO probe; (b) compute real-time pH buffer capacity ($\beta$) and exudate autotoxicity to generate a Predictive Days-to-Flush countdown; (c) enforce a pipe-mounted accelerometer hardware interlock that overrides biological commands during pump dry-run or stall faults; (d) track 3-layer photosynthetic light extinction and circadian leaf turgor kinematics; and (e) replace hardcoded simulation presets with a five-agent autonomous scenario creation, versioning, simulation, A/B planning, and analytical verification pipeline.
+
+\patsec{SUMMARY OF THE INVENTION}
+
+[0007] This invention addresses the limitations of conventional hydroponic control and static Digital Twins by integrating four coordinated software agent layers atop a multi-layer physical rig (three growing layers, five pipes per layer, eight plant slots per pipe, totaling 120 plant slots). A first cognitive layer (BioCirca-Hydro) executes six agents every cycle: Agent~1 computes layer-by-layer Daily Light Integral (DLI) and canopy extinction; Agent~2 computes Henry's Law virtual DO saturation, pump-state effective DO, and $Q_{10}$ thermal decoupling; Agent~3 computes pH buffer capacity ($\beta$), exudate autotoxicity, and predictive days-to-flush; Agent~4 evaluates Vapor Pressure Deficit (VPD) and diurnal harmonic leaf angles from overhead cameras; Agent~5 verifies physical pump flow via pipe-mounted IMU vibration packets; and Agent~6 arbitrates all proposals under a strict safety-first priority hierarchy. A second research layer (MAS-1) deploys five agents---Hypothesis, Scenario Builder, Simulation, Experiment Planner, and Analyst---to autonomously create, version, simulate, A/B test, and validate new scenarios stored in a relational scenario library.
+
+\patsec{BRIEF DESCRIPTION OF THE DRAWINGS}
+
+[0008] For a more complete understanding of the invention, reference is made to the following description and accompanying monochrome drawings in which:
+
+[0009] FIG. 1 illustrates the overall cyber-physical system architecture connecting the 3-layer (120-plant) hydroponic hardware, Digital Twin engine, multi-agent layers, and cockpit UI, according to one embodiment.
+
+[0010] FIG. 2 illustrates the workflow of BioCirca Agent~2 for sensorless Henry's Law Virtual Dissolved Oxygen and $Q_{10}$ thermal decoupling, according to one embodiment.
+
+[0011] FIG. 3 illustrates the workflow of BioCirca Agent~3 for solution ionic drift, buffer capacity ($\beta$), autotoxicity indexing, and predictive days-to-flush forecasting, according to one embodiment.
+
+[0012] FIG. 4 illustrates the cognitive multi-objective arbitration hierarchy (Agent~6) and physical hardware interlock override (Agent~5), according to one embodiment.
+
+[0013] FIG. 5 illustrates the closed-loop five-agent MAS-1 autonomous scenario creation, simulation, A/B planning, and analytical verification pipeline, according to one embodiment.
+
+[0014] FIG. 6 illustrates the VEGA ARIES IoT v2 pipe-vibration acquisition and $1.50\,\text{m/s}^2$ Digital Twin pump state verification flow, according to one embodiment.
+
+\patsec{DETAILED DESCRIPTION}
+
+\textbf{\underline{SYSTEM ARCHITECTURE \& EDGE INGESTION (FIG. 1 \& FIG. 6)}}
+
+[0015] Referring to FIG. 1, the Digital Twin platform (110) monitors and controls a closed-loop benchtop hydroponic rig (102) structured as a three-layer vertical setup with five cultivation pipes per layer and eight plant slots per pipe (120 plant slots total), coupled to a central nutrient reservoir and circulation pump. An Arduino Nano 33 IoT controller (104) reads three BH1750 light sensors across Layers 1--3 via isolated software-I2C GPIO pairs, a waterproof DS18B20 water temperature probe, a DHT22 air temperature and humidity sensor, and analog pH, TDS, and turbidity probes. Telemetry is transmitted over HTTP (port 8080) to ThingsBoard and oneM2M (port 8081) and synchronized into PostgreSQL databases (112).
+
+[0016] Simultaneously, a VEGA ARIES IoT v2 board (106) mounted on the circulation pipe samples an onboard BMI088 6-axis accelerometer and APDS-9960 proximity sensor, while controlling a Philips WiZ Smart Plug relay over local UDP port 38899. Referring to FIG. 6, upon cold boot (141) on external USB power, the ARIES firmware executes a 500\,ms power-rail settling delay and up to three BMI088 initialization retries (with automatic 3-second loop recovery if needed). During operation (142), it burst-samples 10 accelerometer readings at 10\,ms intervals, computes the Euclidean peak-to-peak acceleration delta $\sqrt{\Delta x^2 + \Delta y^2 + \Delta z^2}$, holds the peak value between transmissions, and streams JSON packets via unicast UDP port 5005 (143) to the Digital Twin server. At step (144), the backend compares the received vibration level against a configured threshold of $1.50\,\text{m/s}^2$: values $\ge 1.50\,\text{m/s}^2$ display \texttt{PUMP ON} (145), whereas values $< 1.50\,\text{m/s}^2$ display \texttt{STOPPED} (146).
+
+[0017] Overhead Raspberry Pi and 5G cameras (108) capture MJPEG video frames across the plant slots and feed a computer-vision diagnostic service (420) running YOLOv8 leaf segmentation and disease classification fused with aqueous sensor readings (TDS, turbidity, water temperature) to quantify root-cause scores and sensor uncertainty.
+
+\textbf{\underline{BIOCIRCA-HYDRO 6-AGENT COGNITIVE SYSTEM (FIG. 2 -- FIG. 4)}}
+
+[0018] The BioCirca-Hydro engine (200) executes every 5 seconds and emits real-time WebSocket frames over the \texttt{hydro:multiagent} channel to the Digital Twin Cockpit UI (120). Agent~1 (210, 3-Layer DLI Synthesizer) converts layer lux values into Photosynthetically Active Radiation ($\text{PAR} = \text{Lux}/54.0\,\mu\text{mol}\cdot\text{m}^{-2}\cdot\text{s}^{-1}$), integrates daily cumulative Daily Light Integral ($\text{DLI} = \int \text{PAR}\,dt \times 10^{-6} \times 3600\,\text{mol}\cdot\text{m}^{-2}\cdot\text{day}^{-1}$) with midnight reset, and computes canopy light extinction $k = -\ln(\text{Lux}_{\text{bottom}} / \text{Lux}_{\text{top}}) / 0.6$ to detect upper-canopy hotspots and lower-canopy starvation.
+
+[0019] Referring to FIG. 2, Agent~2 (220, Henry's Law DO \& Thermal Decoupling) eliminates physical DO probes. At step (221), it reads water temperature ($T_w$), air temperature ($T_a$), and relative humidity (RH), and at (222) reads the circulation pump state. At (223), it evaluates Henry's Law oxygen saturation polynomial:
+\[
+  \text{DO}_{\text{sat}}(T_w) = 14.652 - 0.41022\,T_w + 0.007991\,T_w^2 - 0.000077774\,T_w^3\;(\text{mg/L})
+\]
+At (224), it computes effective dissolved oxygen $\text{DO}_{\text{eff}} = 0.94\,\text{DO}_{\text{sat}}$ when the pump is running and $0.68\,\text{DO}_{\text{sat}}$ when idle. At (225), it computes thermal gradient $\Delta T = T_w - T_a$ and root metabolic respiration factor $Q_{10} = 2^{(T_w - 20)/10}$. At (226), if $\text{DO}_{\text{eff}} < 5.5\,\text{mg/L}$ or $T_w \ge 28^\circ\text{C}$, Agent~2 issues a CRITICAL hypoxia alert (urgency 92) commanding oxygenation pulse bursts (227); otherwise it emits a normal or warning urgency score to Arbitrator Agent~6 (228).
+
+[0020] Referring to FIG. 3, Agent~3 (230, Solution Ionic Drift \& Chemical Aging) replaces fixed-calendar reservoir dumping. At (231), it reads pH, TDS, turbidity, and cumulative run days. At (232), it computes pH buffer capacity $\beta = |\Delta\text{pH}/\Delta t|^{-1}$. At (233), it computes an exudate autotoxicity index:
+\[
+  \text{Autotoxicity} = \min\!\left(100,\; 0.02\cdot\text{Turbidity} + 25.0\cdot\frac{|\text{TDS} - \text{TDS}_{\text{init}}|}{\max(\text{TDS}_{\text{init}}, 100)}\right)
+\]
+At (234), it computes Predictive Days-to-Flush $= \max(0.5,\; 14 - \text{RunDays} - \text{Penalty})$. At (235), if $\text{DaysToFlush} \le 1.5$ or $\text{Autotoxicity} \ge 65$, Agent~3 triggers a smart partial 40\% reservoir renewal (236); otherwise it preserves viable nutrients without unnecessary dumping (237).
+
+[0021] Agent~4 (240, Circadian Nyctinasty \& Turgor Kinematics) computes Vapor Pressure Deficit (VPD) from $T_a$ and RH, reads overhead camera slot health, and fits diurnal leaf elevation against the harmonic curve $\hat{\theta}(t) = 37^\circ + 11^\circ\cos(2\pi t/24 - 13\pi/12)$ to detect pre-stress turgor droop 6--12 hours prior to visible wilting.
+
+[0022] Referring to FIG. 4, Agent~5 (250, Hydro-Mechanical Cavitation Watchdog) evaluates the WiZ relay state and ARIES pipe vibration across four diagnostic zones (Motor Idle, Critical No-Rotation Malfunction, Cavitation/Airlock Hazard, and Laminar Full Pumping). Agent~6 (260, Cognitive Multi-Objective Arbitrator) receives proposals from Agents 1--5 and resolves conflicts using the strict priority hierarchy: $\text{Agent 5 (1.5x)} \gg \text{Agent 2 (1.3x)} \gg \text{Agent 4 (1.15x)} \gg \text{Agent 3 (1.0x)} \gg \text{Agent 1 (0.9x)}$, computing normalized vote weights $w_i = (u_i \cdot m_i)/\sum_j (u_j \cdot m_j)$. At (262), if the smart switch is ON while pipe vibration indicates no rotation, Agent~6 activates the Hardware Interlock (264), overriding biological oxygenation commands and cutting the relay to prevent dry-run motor damage; otherwise it executes the Pareto-optimal action and streams an Explainable AI thought-trace (266).
+
+\textbf{\underline{MAS-1 AUTONOMOUS SCENARIO CREATION \& RESEARCH PIPELINE (FIG. 5)}}
+
+[0023] Referring to FIG. 5, the MAS-1 pipeline (300) replaces hardcoded preset scenarios with a database-driven research loop stored across four PostgreSQL tables (360): \texttt{scenario\_library}, \texttt{scenario\_simulation\_runs}, \texttt{scenario\_experiments}, and \texttt{scenario\_findings}. Hypothesis Agent (310) reads live layer telemetry, 24-hour \texttt{SensorReading} statistics, past findings (355), and crop recipes (Lettuce, Spinach, Tomato, Coriander, Basil) to propose new scenarios using a local Ollama LLM or deterministic anomaly-to-delta rules.
+
+[0024] Scenario Builder Agent (320) converts each proposal into a machine-readable scenario with clamped parameter deltas, duration, success metrics, and safety bounds, supporting version lineage (\texttt{v1, v2, ...}) and retirement. Simulation Agent (330) runs an hourly Digital Twin physics simulation seeded with live baseline telemetry to predict final health, pH, TDS, dissolved oxygen, dosing actions, and risk score (0--100).
+
+[0025] Experiment Planner Agent (340) selects the treatment layer and identifies the closest-baseline control layer by minimizing normalized Euclidean distance $D(a,b)$ across pH, TDS, water temperature, and lux. Analyst Agent (350) compares live post-experiment treatment and control readings against Simulation Agent predictions, computing mean prediction error $E_{\text{pred}}\,(\%)$ and confidence ($0.25$--$0.98$) to classify verdicts as \texttt{CONFIRMED}, \texttt{PARTIAL}, \texttt{REFUTED}, or \texttt{INCONCLUSIVE}, feeding findings (355) back to Hypothesis Agent (310).
+
+\patsec{Claims}
+
+1) A multi-agent cognitive Digital Twin system for closed-loop precision hydroponics, comprising: a multi-layer hydroponic rig monitored by environmental, optical, and pipe-mounted inertial sensors; a Digital Twin core engine synchronized with a relational database; a six-agent cognitive arbitration engine (BioCirca-Hydro) executing physical-biological models across disparate timescales; and a five-agent autonomous scenario research pipeline (MAS-1) storing versioned scenarios in a scenario library table.
+
+2) The system as claimed in claim 1, wherein BioCirca Agent~2 synthesizes sensorless Virtual Dissolved Oxygen using Henry's Law polynomial $\text{DO}_{\text{sat}}(T_w)$, adjusts effective dissolved oxygen based on physical circulation pump state, and computes thermal gradient $\Delta T$ and $Q_{10}$ root metabolic respiration flux without a physical dissolved oxygen probe.
+
+3) The system as claimed in claim 1, wherein BioCirca Agent~3 computes real-time solution pH buffer capacity ($\beta = |\Delta\text{pH}/\Delta t|^{-1}$) and an exudate autotoxicity index from turbidity and TDS drift to generate a Predictive Days-to-Flush countdown for partial reservoir renewal instead of fixed-calendar dumping.
+
+4) The system as claimed in claim 1, wherein BioCirca Agent~5 monitors pipe-mounted accelerometer vibration telemetry via unicast UDP alongside smart-relay power state and triggers a hardware interlock in Arbitrator Agent~6 that overrides biological oxygenation commands whenever power is ON without verified mechanical vibration.
+
+5) The system as claimed in claim 1, wherein BioCirca Agent~6 arbitrates competing proposals from Agents 1--5 according to the strict priority hierarchy $\text{Agent 5} \gg \text{Agent 2} \gg \text{Agent 4} \gg \text{Agent 3} \gg \text{Agent 1}$ and streams normalized vote weights and human-readable thought-traces via WebSocket.
+
+6) The system as claimed in claim 1, wherein the MAS-1 Hypothesis Agent and Scenario Builder Agent convert live telemetry anomalies or natural-language goals into clamped, safety-bounded, versioned records in a PostgreSQL \texttt{scenario\_library} table.
+
+7) The system as claimed in claim 6, wherein the MAS-1 Simulation Agent executes an hourly Digital Twin physics simulation seeded with live telemetry prior to physical testing, and the Experiment Planner Agent pairs treatment and control hydroponic layers by minimizing normalized Euclidean baseline distance.
+
+8) The system as claimed in claim 7, wherein the MAS-1 Analyst Agent compares live post-experiment treatment and control telemetry against the Simulation Agent's predicted outcome to compute prediction error, verdict, and confidence score, feeding results back into subsequent hypothesis generation.
+
+\patsec{Abstract}
+
+The present invention relates to an autonomous multi-agent cognitive Digital Twin system and method for closed-loop precision hydroponics. The system integrates edge IoT sensing (3-layer light, water/air temperature, humidity, pH, TDS, turbidity), pipe-mounted IMU vibration verification, smart-plug actuation, and overhead camera phenotyping into a real-time PostgreSQL and WebSocket Digital Twin. A six-agent cognitive architecture (BioCirca-Hydro) processes multi-timescale dynamics---including sensorless Henry's Law virtual dissolved oxygen and $Q_{10}$ thermal decoupling (Agent~2), pH buffer capacity and autotoxicity-driven predictive reservoir renewal (Agent~3), 3-layer DLI canopy extinction (Agent~1), circadian leaf turgor kinematics (Agent~4), and mechanical cavitation interlocks (Agent~5)---arbitrated under a safety-first Pareto hierarchy (Agent~6). Complementarily, a five-agent autonomous research pipeline (MAS-1) replaces hardcoded simulation presets with a versioned database scenario library capable of live hypothesis generation, Digital Twin risk simulation, Euclidean A/B layer planning, and post-experiment analytical validation.
+
+% ==================== DRAWINGS SHEETS ====================
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 6\\
+Drawings of Complete Specifications \hfill Sheet No.: 1
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig1_system_overview.png}
+\end{center}
+\noindent FIG. 1 Overall Cyber-Physical Multi-Agent Digital Twin System Architecture
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 6\\
+Drawings of Complete Specifications \hfill Sheet No.: 2
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig2_agent2_virtual_do.png}
+\end{center}
+\noindent FIG. 2 BioCirca Agent 2 --- Sensorless Henry's Law Virtual DO \& $Q_{10}$ Thermal Decoupling
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 6\\
+Drawings of Complete Specifications \hfill Sheet No.: 3
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig3_agent3_chemical_aging.png}
+\end{center}
+\noindent FIG. 3 BioCirca Agent 3 --- Buffer Capacity ($\beta$) \& Autotoxicity Predictive Flush
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 6\\
+Drawings of Complete Specifications \hfill Sheet No.: 4
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig4_agent6_arbitration.png}
+\end{center}
+\noindent FIG. 4 BioCirca Agent 6 --- Multi-Objective Arbitration Hierarchy \& Hardware Interlock
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 6\\
+Drawings of Complete Specifications \hfill Sheet No.: 5
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig5_mas1_pipeline.png}
+\end{center}
+\noindent FIG. 5 MAS-1 --- Autonomous Scenario Creation, Simulation \& A/B Research Pipeline
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 6\\
+Drawings of Complete Specifications \hfill Sheet No.: 6
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig6_aries_vibration.png}
+\end{center}
+\noindent FIG. 6 ARIES IoT v2 --- Pipe Vibration Acquisition \& $1.50\,\text{m/s}^2$ Pump Verification
+
+\end{document}

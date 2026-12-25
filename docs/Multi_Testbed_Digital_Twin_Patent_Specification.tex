@@ -1,0 +1,209 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[a4paper,left=4.0cm,right=3.0cm,top=4.0cm,bottom=3.0cm,footskip=1.25cm]{geometry}
+\usepackage{mathptmx}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[normalem]{ulem}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\setlength{\parskip}{8pt}
+\setlength{\parindent}{0pt}
+\sloppy
+\emergencystretch=3em
+
+\newcommand{\patsec}[1]{%
+  \begin{center}
+  {\fontsize{14}{18}\selectfont\textbf{\uline{#1}}}
+  \end{center}
+}
+\newcommand{\patsubsec}[1]{%
+  \par\medskip\noindent\textbf{\uline{#1}}\par\smallskip
+}
+
+\begin{document}
+
+\begin{center}
+{\fontsize{14}{19}\selectfont\textbf{UNIFIED MULTI-TESTBED COGNITIVE DIGITAL TWIN PLATFORM WITH AUTONOMOUS MULTI-AGENT ARBITRATION AND CLOSED-LOOP SCENARIO RESEARCH}}
+\end{center}
+
+\patsec{Preamble}
+
+The rapid proliferation of cyber-physical infrastructure across smart water distribution networks, controlled-environment agriculture (CEA), indoor/outdoor environmental monitoring, and solar-powered precision irrigation has created an urgent need for unified, intelligent Digital Twin platforms. Traditional monitoring systems operate as isolated, domain-specific silos with static threshold alarms and manual relay controls. Water distribution networks lack real-time topology-aware hydraulic reasoning; hydroponic systems omit expensive dissolved oxygen (DO) probes and waste nutrients through fixed-calendar flushing; air quality stations lack interactive microclimate dispersion sandboxes; and agrivoltaic gardens lack coupled energy-moisture modeling.
+
+Moreover, existing Digital Twin implementations suffer from three structural bottlenecks: (1) fragmented telemetry ingestion across heterogeneous protocols (MQTT, HTTP REST, oneM2M, and UDP) without a unified real-time synchronization engine; (2) unidirectional cloud-dependent actuation that introduces dashboard button timeouts and lacks physical hardware verification; and (3) hardcoded simulation scenarios that cannot autonomously hypothesize, simulate, A/B test, or validate new operational strategies from live sensor data.
+
+Given these challenges, the present invention proposes a unified multi-testbed cognitive Digital Twin platform and method that integrates five distinct cyber-physical testbed domains---Smart Water Distribution (Line, Bus, and Star topologies), Smart Precision Hydroponics (3-layer, 120-plant rig), Indoor Air Quality (cleanroom and office pods), Outdoor Air Quality (rooftop and perimeter masts), and Smart Garden Agrivoltaic Irrigation---into a single real-time, offline-capable platform powered by 29 coordinated software agents, bidirectional hardware RPC/UDP bridges, and a database-driven autonomous scenario research engine.
+
+\patsec{FIELD OF THE INVENTION}
+
+[0001] The present invention pertains to the field of cyber-physical Digital Twins, multi-agent artificial intelligence, and industrial/agricultural Internet of Things (IoT), specifically focusing on a unified system and method for real-time monitoring, 2D/3D simulation, bidirectional hardware actuation, and autonomous multi-agent cognitive control across water distribution, hydroponic, air quality, and agrivoltaic irrigation testbeds.
+
+\patsec{BACKGROUND OF THE INVENTION}
+
+[0002] Conventionally, each physical testbed---such as a municipal water distribution rig, an indoor hydroponic rack, an air quality station, or a solar irrigation garden---requires its own dedicated software stack, database schema, and control interface. Operators must switch between disconnected portals, preventing unified cross-testbed administration, role-based access control, and standardized sensor management.
+
+[0003] In water distribution testbeds (Line, Bus, and Star layouts), existing SCADA dashboards lack natural-language multi-agent routing capable of distinguishing node-level queries, global system health aggregations, and live what-if hydraulic sandbox simulations. Furthermore, standard ThingsBoard RPC calls often time out ($>50\,\text{ms}$) when physical relays do not immediately acknowledge dashboard clicks.
+
+[0004] In precision hydroponics, direct measurement of root-zone Dissolved Oxygen (DO) requires costly, biofouling-prone optical or electrochemical probes, while nutrient reservoirs are flushed on rigid calendar intervals. Simultaneously, smart switches report only electrical power state rather than verifying mechanical impeller rotation via pipe vibration. Across all testbeds, conventional simulation tools remain restricted to hardcoded preset scenarios that cannot learn from live telemetry.
+
+[0005] Therefore, there is a clear need for a unified multi-testbed Digital Twin platform that consolidates heterogeneous IoT protocols, provides topology-aware multi-agent intelligence using local offline LLMs and physics models, enforces physical hardware verification, and enables autonomous scenario creation and validation.
+
+\patsec{OBJECTIVES OF THE INVENTION}
+
+[0006] The primary objective of the present invention is to provide a unified, offline-capable multi-testbed cognitive Digital Twin platform. Specifically, the invention seeks to: (a) unify five physical testbed domains (Water Distribution Line/Bus/Star, Precision Hydroponics, Indoor Air Quality, Outdoor Air Quality, and Smart Garden Irrigation) under a single PostgreSQL, MQTT, and Socket.IO architecture; (b) deploy 12 topology-specific water distribution agents (Coordinator, Live, Dashboard, Simulation) for Line, Bus, and Star networks alongside a bidirectional sub-50\,ms ThingsBoard RPC bridge; (c) deploy BioCirca-Hydro (6 cognitive agents) featuring sensorless Henry's Law Virtual DO \& $Q_{10}$ thermal decoupling (Agent~2), pH buffer capacity \& autotoxicity predictive flushing (Agent~3), and pipe-vibration cavitation interlocks (Agent~5/6); (d) deploy MAS-1 (5 agents) for autonomous database-driven scenario creation, simulation, A/B planning, and verification; and (e) provide interactive 3D/2D live twins and physics dispersion/agrivoltaic simulation sandboxes across all testbeds.
+
+\patsec{SUMMARY OF THE INVENTION}
+
+[0007] The present invention integrates a multi-protocol ingestion layer (Aedes MQTT broker, ThingsBoard HTTP/RPC bridge, oneM2M HTTP, unicast UDP 5005, and PostgreSQL TestbedSync) with a unified Digital Twin core engine and React/Three.js frontend. Across the Water Distribution topologies (Line ID~5, Bus ID~6, Star ID~7), dedicated Coordinator Agents classify operator intent into Live, Dashboard, or Simulation sub-agents while synchronizing 6 physical Arduino Nano 33 IoT pump/solenoid devices via long-polling ThingsBoard RPC acknowledgments. Across the Precision Hydroponics testbed (ID~12, 3 layers $\times$ 5 pipes $\times$ 8 slots = 120 plants), BioCirca-Hydro (Agents 1--6) arbitrates DLI photobiology, sensorless Henry's Law DO, chemical buffer aging, circadian leaf turgor, and ARIES IoT v2 pipe-vibration safety interlocks, while MAS-1 autonomously generates, simulates, A/B tests, and validates scenarios in a PostgreSQL scenario library, complemented by YOLOv8 foliar diagnostics and local Ollama Copilot agents. Indoor/Outdoor Air Quality (IDs 15--18) and Smart Garden (ID~14) testbeds provide 10-channel/solar telemetry, 3D models, and real-time HVAC, atmospheric dispersion, and agrivoltaic micro-irrigation simulations.
+
+\patsec{BRIEF DESCRIPTION OF THE DRAWINGS}
+
+[0008] For a more complete understanding of the invention, reference is made to the following description and accompanying monochrome drawings in which:
+
+[0009] FIG. 1 illustrates the unified multi-testbed cyber-physical architecture spanning Water Distribution (Line/Bus/Star), Hydroponics, Indoor Air Quality, Outdoor Air Quality, and Smart Garden testbeds.
+
+[0010] FIG. 2 illustrates BioCirca Agent~2 for sensorless Henry's Law Virtual Dissolved Oxygen and $Q_{10}$ thermal decoupling.
+
+[0011] FIG. 3 illustrates BioCirca Agent~3 for solution ionic drift, buffer capacity ($\beta$), autotoxicity indexing, and predictive days-to-flush forecasting.
+
+[0012] FIG. 4 illustrates BioCirca Agent~6 cognitive multi-objective arbitration hierarchy and Agent~5 hardware interlock override.
+
+[0013] FIG. 5 illustrates the closed-loop five-agent MAS-1 autonomous scenario creation, simulation, A/B planning, and analytical verification pipeline.
+
+[0014] FIG. 6 illustrates the VEGA ARIES IoT v2 pipe-vibration acquisition and $1.50\,\text{m/s}^2$ Digital Twin pump state verification flow.
+
+[0015] FIG. 7 illustrates the Water Distribution multi-topology Coordinator Agent routing and bidirectional ThingsBoard RPC actuation bridge.
+
+\patsec{DETAILED DESCRIPTION}
+
+\patsubsec{UNIFIED MULTI-TESTBED INGESTION \& CORE ENGINE (FIG. 1)}
+
+[0016] Referring to FIG. 1, the unified Digital Twin platform (110) connects five heterogeneous physical testbed domains: (1) Smart Water Distribution networks (102) configured in Line (Topology ID~5), Bus (Topology ID~6), and Star (Topology ID~7) layouts, each comprising a Central Tank, four distribution sub-tanks (\texttt{T1--T4}), inlet pumps, and solenoid valves; (2) a Smart Precision Hydroponic rig (104, Topology ID~12) configured as a 3-layer vertical frame with 5 pipes per layer and 8 plant slots per pipe (120 plants total); (3) Indoor Air Quality pods (106, Device~1 Cleanroom ID~17 and Device~2 Office/Server Pod ID~18); (4) Outdoor Air Quality atmospheric masts (108, Device~1 Rooftop Mast ID~15 and Device~2 Campus Perimeter Node ID~16); and (5) a Smart Garden \& Precision Irrigation testbed (109, Topology ID~14) equipped with photovoltaic solar generation, irradiance, and soil moisture telemetry.
+
+[0017] The core engine (110) unifies an embedded Aedes MQTT broker (port 1884/1886), a ThingsBoard HTTP/REST telemetry and RPC bridge, an Eclipse oneM2M collector (port 8081), a unicast UDP listener (port 5005), and a \texttt{TestbedSyncService} polling PostgreSQL (112) every 2 seconds. State updates and alerts are broadcast to the unified frontend cockpit (120) via Socket.IO WebSockets, with dynamic topology management, sensor cataloging, and JWT role-based access control (\texttt{admin}, \texttt{operator}, \texttt{viewer}).
+
+\patsubsec{WATER DISTRIBUTION MULTI-AGENT \& BIDIRECTIONAL RPC ACTUATION (FIG. 7)}
+
+[0018] Referring to FIG. 7, each of the three Water Distribution topologies (Line ID~5, Bus ID~6, Star ID~7) is governed by a four-agent hierarchy (500): a Coordinator Agent (504) using a local Ollama \texttt{qwen2.5:3b} intent classifier to route operator queries (502) to a Live Agent (node-specific telemetry), a Dashboard Agent (global tank averages and water quality index), or a Simulation Agent (506) powered by \texttt{deepseek-r1:1.5b} hydraulic physics reasoning (evaluating pump RPM, header pressure 1.0--4.0\,bar, flow rate 1.0--6.0\,L/s, turbidity, and header leakage).
+
+[0019] Physical actuation across all water topologies and hydroponics (130) is handled by \texttt{ThingsBoardActuationService} (132), which maps 6 Arduino Nano 33 IoT water devices (\texttt{WF\_Outlet1--3}, \texttt{WF-test1}, \texttt{WF\_Test2}, \texttt{WF\_test3}) and the Hydroponics Smart Switch. Continuous inbound RPC long-poll listeners acknowledge ThingsBoard dashboard commands in under 50\,ms, synchronize client/shared attributes, execute physical relay commands (134: \texttt{setPump}, \texttt{setPump2}, \texttt{setValue1--4}), and emit real-time \texttt{actuation:update} events (136) to the Digital Twin UI.
+
+\patsubsec{AIR QUALITY \& SMART GARDEN DIGITAL TWINS AND SIMULATORS}
+
+[0020] The Indoor Air Quality (IDs 17, 18) and Outdoor Air Quality (IDs 15, 16) testbeds ingest 10 synchronized channels each: AQI, PM2.5, PM10, $\text{CO}_2$, temperature, relative humidity, VOC/smoke, CO, methane ($\text{CH}_4$), and LPG. Interactive 3D WebGL twins render live particle dispersion, while dedicated simulation pages model indoor microclimate dynamics (room occupancy, HVAC air-changes-per-hour, HEPA filtration, window apertures) and outdoor atmospheric dispersion (traffic volume, wind velocity/direction, precipitation).
+
+[0021] The Smart Garden testbed (ID~14) renders a 3D photovoltaic solar twin alongside an agrivoltaic micro-irrigation simulator that models solar power yield (W), PV panel soiling/dust loss, battery state-of-charge (SOC), ambient temperature, soil moisture thresholds ($<35\%$), and emitter flow rates (L/min).
+
+\patsubsec{PRECISION HYDROPONICS: BIOCIRCA-HYDRO \& ARIES VIBRATION (FIG. 2, 3, 4, 6)}
+
+[0022] Within the Hydroponics testbed (104), an Arduino Nano 33 IoT streams 3-layer BH1750 lux, DS18B20 water temperature, DHT22 air temp/RH, pH, TDS, and turbidity via HTTP (port 8080). Referring to FIG. 6, a pipe-mounted VEGA ARIES IoT v2 board executes a 500\,ms boot delay and $3\times$ BMI088 retry (141), burst-samples 10 IMU readings at 10\,ms with peak-hold (142), and streams unicast UDP 5005 packets (143) to \texttt{AriesVibrationService}. At (144), vibration $\ge 1.50\,\text{m/s}^2$ sets \texttt{PUMP ON} (145), whereas $< 1.50\,\text{m/s}^2$ sets \texttt{STOPPED} (146).
+
+[0023] Every 5 seconds, BioCirca-Hydro (200) evaluates six cognitive agents: Agent~1 (210) computes 3-layer $\text{PAR} = \text{Lux}/54.0$, daily DLI, and canopy extinction $k = -\ln(\text{Lux}_{\text{bottom}}/\text{Lux}_{\text{top}})/0.6$. Referring to FIG. 2, Agent~2 (220) synthesizes sensorless Virtual DO via Henry's Law polynomial:
+\[
+  \text{DO}_{\text{sat}}(T_w) = 14.652 - 0.41022\,T_w + 0.007991\,T_w^2 - 0.000077774\,T_w^3\;(\text{mg/L})
+\]
+(223), computes pump-adjusted $\text{DO}_{\text{eff}}$ (224), thermal gradient $\Delta T = T_w - T_a$ and $Q_{10} = 2^{(T_w-20)/10}$ (225), and triggers CRITICAL hypoxia alerts when $\text{DO}_{\text{eff}} < 5.5\,\text{mg/L}$ or $T_w \ge 28^\circ\text{C}$ (226--227).
+
+[0024] Referring to FIG. 3, Agent~3 (230) computes pH buffer capacity $\beta = |\Delta\text{pH}/\Delta t|^{-1}$ (232), exudate autotoxicity:
+\[
+  \text{Autotoxicity} = \min\!\left(100,\; 0.02\cdot\text{Turbidity} + 25.0\cdot\frac{|\text{TDS} - \text{TDS}_{\text{init}}|}{\max(\text{TDS}_{\text{init}}, 100)}\right)
+\]
+(233), and Predictive Days-to-Flush (234), triggering smart 40\% partial renewal when $\text{DaysToFlush} \le 1.5$ or $\text{Autotoxicity} \ge 65$ (235--236) instead of fixed-calendar dumping. Agent~4 (240) computes VPD and diurnal harmonic leaf angle $\hat{\theta}(t) = 37^\circ + 11^\circ\cos(2\pi t/24 - 13\pi/12)$ from camera CV health. Referring to FIG. 4, Agent~5 (250) monitors WiZ + ARIES acoustic zones, and Agent~6 (260) arbitrates under hierarchy $\text{Agent 5 (1.5x)} \gg \text{Agent 2 (1.3x)} \gg \text{Agent 4 (1.15x)} \gg \text{Agent 3 (1.0x)} \gg \text{Agent 1 (0.9x)}$, activating Hardware Interlock (264) when power is ON without rotation.
+
+\patsubsec{MAS-1 AUTONOMOUS SCENARIO RESEARCH \& CV DIAGNOSTICS (FIG. 5)}
+
+[0025] Referring to FIG. 5, MAS-1 (300) replaces hardcoded simulation presets with five agents backed by four PostgreSQL tables (360): Hypothesis Agent (310) proposes new scenarios from live anomalies, 24h history, past findings (355), and crop recipes; Scenario Builder Agent (320) clamps parameters and manages versions in \texttt{scenario\_library}; Simulation Agent (330) forecasts hourly trajectories and risk scores; Experiment Planner Agent (340) pairs treatment and control tiers via normalized Euclidean distance $D(a,b)$; and Analyst Agent (350) evaluates prediction error $E_{\text{pred}}\,(\%)$ and confidence ($0.25$--$0.98$) to confirm or refine hypotheses. Simultaneously, \texttt{BasilCvAgentService} (420) fuses YOLOv8 foliar segmentation with TDS, turbidity, and water temperature, while \texttt{HydroAiCoordinator} (400) provides natural-language live, SQL, simulation, and MAS-1 chat control.
+
+\patsec{Claims}
+
+1) A unified multi-testbed cognitive Digital Twin system comprising: a multi-protocol ingestion engine synchronizing telemetry from water distribution networks (Line, Bus, and Star topologies), a multi-layer hydroponic rig, indoor and outdoor air quality stations, and a solar-powered smart garden into a relational database and WebSocket bus; a topology-aware multi-agent intelligence layer; and a bidirectional hardware actuation bridge.
+
+2) The system as claimed in claim 1, wherein each water distribution topology (Line, Bus, Star) deploys a Coordinator Agent that classifies operator intent into Live, Dashboard, or Simulation sub-agents and synchronizes physical pumps and solenoid valves via a long-polling ThingsBoard RPC bridge with sub-50\,ms acknowledgment.
+
+3) The system as claimed in claim 1, wherein the hydroponic testbed comprises a BioCirca-Hydro Agent~2 that synthesizes sensorless Virtual Dissolved Oxygen via Henry's Law polynomial $\text{DO}_{\text{sat}}(T_w)$, adjusts effective dissolved oxygen by pump state, and computes thermal gradient $\Delta T$ and $Q_{10}$ root metabolic respiration flux without a physical DO probe.
+
+4) The system as claimed in claim 1, wherein the hydroponic testbed comprises a BioCirca-Hydro Agent~3 that computes real-time pH buffer capacity ($\beta = |\Delta\text{pH}/\Delta t|^{-1}$) and an exudate autotoxicity index from turbidity and TDS drift to generate a Predictive Days-to-Flush countdown for partial reservoir renewal.
+
+5) The system as claimed in claim 1, wherein a pipe-mounted inertial sensor streams peak-held acceleration delta packets via unicast UDP to a vibration service, and BioCirca-Hydro Agent~6 enforces a hardware interlock from Agent~5 overriding biological commands whenever smart-relay power is ON without verified mechanical vibration.
+
+6) The system as claimed in claim 1, wherein BioCirca-Hydro Agent~6 arbitrates competing proposals under the strict priority hierarchy $\text{Agent 5} \gg \text{Agent 2} \gg \text{Agent 4} \gg \text{Agent 3} \gg \text{Agent 1}$ and emits normalized vote weights and Explainable AI thought-traces over WebSockets.
+
+7) The system as claimed in claim 1, further comprising a five-agent autonomous scenario research pipeline (MAS-1) wherein a Hypothesis Agent and Scenario Builder Agent store clamped, safety-bounded, versioned scenarios in a PostgreSQL \texttt{scenario\_library} table.
+
+8) The system as claimed in claim 7, wherein a MAS-1 Simulation Agent predicts hourly trajectories and risk scores prior to physical testing, an Experiment Planner Agent pairs treatment and control tiers by minimizing normalized Euclidean baseline distance, and an Analyst Agent computes prediction error and confidence from live post-experiment telemetry.
+
+9) The system as claimed in claim 1, wherein indoor and outdoor air quality twins render 10-channel particle dispersion and simulate HVAC air-exchange, occupancy, traffic, and wind dynamics, and the smart garden twin simulates photovoltaic yield, panel soiling, battery SOC, and soil-moisture-triggered irrigation.
+
+10) The system as claimed in claim 1, wherein a computer-vision diagnostic agent fuses YOLOv8 foliar segmentation metrics with aqueous sensor readings to compute root-cause disease scores and sensor uncertainty, and a read-only SQL agent repairs missing relational joins within a \texttt{SELECT}-only sandbox.
+
+\patsec{Abstract}
+
+The present invention provides a unified multi-testbed cognitive Digital Twin platform and method integrating five cyber-physical domains: Smart Water Distribution (Line, Bus, and Star topologies), Precision Hydroponics (3-layer, 120-plant rig), Indoor Air Quality, Outdoor Air Quality, and Smart Garden Agrivoltaic Irrigation. A unified ingestion engine consolidates MQTT, HTTP/ThingsBoard, oneM2M, and unicast UDP telemetry into PostgreSQL and Socket.IO. Twenty-nine coordinated agents operate locally across the platform: 12 topology-specific water distribution agents paired with a sub-50\,ms bidirectional ThingsBoard RPC bridge; 6 BioCirca-Hydro cognitive agents featuring sensorless Henry's Law Virtual Dissolved Oxygen and $Q_{10}$ thermal decoupling (Agent~2), pH buffer-capacity and autotoxicity-driven predictive reservoir renewal (Agent~3), 3-layer DLI canopy extinction, circadian leaf turgor kinematics, and pipe-vibration hardware interlocks (Agent~5/6); 5 MAS-1 autonomous scenario research agents replacing hardcoded presets with a versioned scenario library; 4 Hydro-AI Copilot agents; and 2 YOLOv8-sensor fusion vision agents.
+
+% ==================== DRAWINGS SHEETS ====================
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 7\\
+Drawings of Complete Specifications \hfill Sheet No.: 1
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig1_system_overview.png}
+\end{center}
+\noindent FIG. 1 Unified Multi-Testbed Cyber-Physical Digital Twin Platform Architecture
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 7\\
+Drawings of Complete Specifications \hfill Sheet No.: 2
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig2_agent2_virtual_do.png}
+\end{center}
+\noindent FIG. 2 BioCirca Agent 2 --- Sensorless Henry's Law Virtual DO \& $Q_{10}$ Thermal Decoupling
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 7\\
+Drawings of Complete Specifications \hfill Sheet No.: 3
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig3_agent3_chemical_aging.png}
+\end{center}
+\noindent FIG. 3 BioCirca Agent 3 --- Buffer Capacity ($\beta$) \& Autotoxicity Predictive Flush
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 7\\
+Drawings of Complete Specifications \hfill Sheet No.: 4
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig4_agent6_arbitration.png}
+\end{center}
+\noindent FIG. 4 BioCirca Agent 6 --- Multi-Objective Arbitration Hierarchy \& Hardware Interlock
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 7\\
+Drawings of Complete Specifications \hfill Sheet No.: 5
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig5_mas1_pipeline.png}
+\end{center}
+\noindent FIG. 5 MAS-1 --- Autonomous Scenario Creation, Simulation \& A/B Research Pipeline
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 7\\
+Drawings of Complete Specifications \hfill Sheet No.: 6
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig6_aries_vibration.png}
+\end{center}
+\noindent FIG. 6 ARIES IoT v2 --- Pipe Vibration Acquisition \& $1.50\,\text{m/s}^2$ Pump Verification
+
+\newpage
+\noindent Applicant: NITK Smart IoT Testbed (CSRL) \hfill Total No. of Sheets: 7\\
+Drawings of Complete Specifications \hfill Sheet No.: 7
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=\linewidth]{patent_drawings/fig7_water_rpc_actuation.png}
+\end{center}
+\noindent FIG. 7 Water Distribution Multi-Topology Coordinator \& Bidirectional ThingsBoard RPC Bridge
+
+\end{document}
